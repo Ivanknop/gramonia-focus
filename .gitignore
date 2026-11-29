@@ -19,3 +19,6 @@ arte/
 # Enlaces a las skills del canon (los crea canon/tool/enlazar-skills.sh).
 # En Windows, los symlinks commiteados se rompen al clonar.
 .claude/skills/
+# Copia de las claves que trajo Iván (no va a git).
+keys/
+__pycache__/

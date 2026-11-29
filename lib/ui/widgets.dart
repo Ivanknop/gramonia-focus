@@ -1,0 +1,96 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Panel semitransparente con bordes redondeados (como en gramonia-steps).
+class Panel extends StatelessWidget {
+  const Panel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    // Material (no DecoratedBox): así los ListTile de adentro muestran
+    // su efecto al tocarlos.
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.85),
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// Dibujo de un personaje u objeto. Si el archivo no existe (todavía no
+/// tiene dibujo), muestra un ícono. Con [apagado], se ve en gris (lo que
+/// todavía falta).
+class Dibujo extends StatelessWidget {
+  const Dibujo(
+    this.asset, {
+    super.key,
+    required this.size,
+    this.apagado = false,
+    this.icono = Icons.auto_awesome,
+  });
+
+  final String? asset;
+  final double size;
+  final bool apagado;
+  final IconData icono;
+
+  static const _gris = ColorFilter.matrix([
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    Widget falta(BuildContext context) => SizedBox(
+      width: size,
+      height: size,
+      child: Icon(
+        icono,
+        key: const ValueKey('sin-dibujo'),
+        size: size * 0.7,
+        color: Theme.of(context).colorScheme.tertiary,
+      ),
+    );
+    final a = asset;
+    Widget img = a == null
+        ? falta(context)
+        : Image.asset(
+            a,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            errorBuilder: (context, error, stack) => falta(context),
+          );
+    if (apagado) {
+      img = Opacity(
+        opacity: 0.45,
+        child: ColorFiltered(colorFilter: _gris, child: img),
+      );
+    }
+    return img;
+  }
+}
+
+/// Barra de progreso con bordes redondeados.
+class Progreso extends StatelessWidget {
+  const Progreso(this.valor, {super.key, this.alto = 10});
+
+  final double valor;
+  final double alto;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(alto),
+    child: LinearProgressIndicator(value: valor.clamp(0, 1), minHeight: alto),
+  );
+}

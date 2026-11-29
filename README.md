@@ -1,0 +1,42 @@
+# Gramonia Focus
+
+App de concentración para Android basada en los [Cuentos de Gramonia](https://cuentosdegramonia.substack.com/), de Ivan y Regina Knopoff.
+
+Elegís cuántos minutos te querés concentrar y arrancás. Mientras te concentrás, Sofía junta cosas para las aventuras de Gramonia. Cada sesión suma, y nada se pierde: ni al cerrar la app, ni al reiniciar el celular, ni si dejás de usarla unos días.
+
+Hay dos modos:
+
+- **Normal:** cuenta el tiempo y podés usar el celular como siempre.
+- **Profundo:** además, las apps que elijas "descansan". Si abrís una, el celular vuelve al inicio y Gramonia te avisa cuánto falta. El teléfono, los Ajustes y Gramonia nunca se bloquean.
+
+Durante la sesión podés pausar (hasta el 10 % del tiempo elegido), tomar descansos programados o terminar cuando quieras. Terminar antes no castiga: lo que te concentraste cuenta igual.
+
+Por ahora está disponible la primera aventura, **La torta de cumpleaños del Rocanón**, inspirada en el cuento "El cumpleaños más esperado". El Rocanón nunca tuvo una torta de cumpleaños, y Sofía tiene que juntar los ingredientes: huevos, semillas para la harina, néctar, caracolas, flores, leche, chocolate y rellenos. Después se hornean los 49 pisos en la Montaña Dragón, Anita prende las 4.721 velas y llega el festejo: el deseo del Rocanón, la fiesta y la torta como premio en tu Colección. Se juntan las cantidades del cuento: cada 5 minutos de concentración traen entre el 5 y el 10 % de lo que pide cada misión (por ejemplo, 900 de los 18.000 huevos). Son unas 10 horas y 50 minutos de concentración en total (unas 26 sesiones de 25 minutos), y en el camino se descubren historias nuevas.
+
+## Instalarlo en el celular
+
+Requiere Android 7 o superior.
+
+1. Desde el celular, entrá a [la última versión](https://github.com/Ivanknop/gramonia-focus/releases/latest) y descargá el archivo `.apk`.
+2. Abrí el archivo descargado. Si el celular avisa que es un archivo de origen desconocido, tocá **Configuración** y activá **Permitir de esta fuente** para el navegador o el gestor de archivos.
+3. Tocá **Instalar**. Si aparece Google Play Protect, elegí **Instalar de todas formas**.
+4. Abrí *Gramonia Focus* (así aparece debajo del ícono).
+
+**Para el modo profundo** hacen falta algunos permisos. La app tiene una guía paso a paso (Perfil → Permisos del modo profundo) que explica para qué sirve cada uno. Conviene hacerlo con una persona grande.
+
+- **Accesibilidad:** para darse cuenta cuando se abre una app que descansa. Gramonia solo mira qué app se abrió: no lee lo que escribís ni lo que ves.
+  En Android 13 o superior, como la app no viene de la tienda, el permiso aparece gris ("Configuración restringida"). Para destrabarlo: Ajustes → Apps → Gramonia Focus → los tres puntitos ⋮ arriba a la derecha → **Permitir configuración restringida**. Después volvé a Accesibilidad y activalo.
+- **Notificaciones** y **Alarmas a horario:** para avisarte cuando termina la concentración o el descanso.
+- **Batería sin restricciones:** en algunos celulares (Xiaomi, Samsung), para que el modo profundo no se corte.
+
+Los permisos se pueden quitar cuando quieras desde los Ajustes del celular.
+
+**Para actualizar**, descargá el APK nuevo e instalalo encima. El progreso se conserva.
+
+**Privacidad:** la app no recopila ni envía datos. Las sesiones, lo juntado y la lista de apps elegidas quedan solo en tu celular.
+
+
+## Créditos
+
+- Historia y personajes: Ivan y Regina Knopoff y Lucía Girotti, [Cuentos de Gramonia](https://cuentosdegramonia.substack.com/).
+- Ilustraciones: generadas con Google Gemini a partir de los cuentos.

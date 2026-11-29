@@ -2,7 +2,7 @@
 
 # gramonia-focus
 
-Qué es el juego en dos frases. En qué línea temporal de Gramonia pasa (ver `canon/universo/lineas-temporales.md`).
+Te concentrás (modo normal: solo temporizador; modo profundo: además descansan las apps que elijas) y cada sesión le da a Sofía cosas para las aventuras de Gramonia. Pasa en la **Línea del cumpleaños** (confirmada por Iván, 2026-11-29): la primera aventura es la torta del Rocanón, de "El cumpleaños más esperado".
 
 Es una app hecha por Iván: explicá los pasos en español simple.
 
@@ -22,7 +22,16 @@ Es una app hecha por Iván: explicá los pasos en español simple.
 
 ## Reglas propias de este juego
 
-(completar)
+- **Arquitectura:** `lib/logica/` (Dart puro, con tests): `sesion.dart` (temporizador), `aventura.dart` + `motor_aventuras.dart` (aventuras y recompensas), `inventario.dart`, `bloqueo.dart`, `estadisticas.dart`, `game_save.dart`. `lib/servicios/`: guardado, canal con Android y plan de bloqueo. `lib/ui/`: pantallas. Android: `android/app/src/main/kotlin/.../` (`BloqueoService`, `Bloqueo`, `Plan`, `Avisos`).
+- **El temporizador guarda horas, no cuenta segundos.** La sesión es una lista de tramos (foco, pausa, descanso) con hora de inicio y fin; el estado se calcula con la hora actual. Cada acción corta el plan y arma lo que falta.
+- **Android decide solo si bloquear**, con el plan que le manda Dart (`plan_nativo.dart`). Así funciona con Gramonia cerrada. Al cambiar la sesión, siempre se manda el plan nuevo.
+- **Bloqueo como Focus Friend** (decidido por Iván): Accesibilidad ve qué app pasa al frente; si descansa, vuelve al inicio y abre Gramonia con un aviso. Nunca se bloquean Gramonia, el inicio, el teléfono, Ajustes ni el teclado.
+- **Pausa: máximo 10 % del tiempo pedido** (decidido por Iván).
+- **Recompensa proporcional** (decidido por Iván): se juntan las cantidades del cuento; cada bloque de 5 minutos da entre el 5 y el 10 % de lo que pide la misión (`Mision.porBloque`). La aventura de la torta: 650 minutos. Ver la tabla en `lib/data/aventura_torta.dart`. Si no se reanuda, sigue sola al agotarse.
+- **Recompensas por registro:** el inventario es la lista de recompensas, cada una con el id de su sesión; una sesión nunca da dos veces. Lo que sobra de una misión va a la siguiente.
+- **Aventura nueva = archivo de datos nuevo** en `lib/data/` + sumarla a `aventuras.dart`. Ids únicos y que nunca cambian (quedan en la partida). `test/data/aventuras_test.dart` revisa los datos.
+- **Nada punitivo:** terminar antes cuenta lo hecho, sin retos ni mensajes que culpen.
+- Protagonista: Sofía.
 
 ## Comandos útiles
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Únicos textos fuera de lib/data/textos.dart: Android los lee de acá, en la pantalla de Accesibilidad. -->
+<resources>
+    <string name="accesibilidad_resumen">Hace descansar las apps que elegiste durante la concentración profunda.</string>
+    <string name="accesibilidad_descripcion">Gramonia Focus usa este permiso solo para saber qué app se abre. Si es una app que elegiste que descanse y estás en concentración profunda, te lleva de vuelta a Gramonia. No lee lo que escribís ni lo que ves en la pantalla. Lo podés desactivar cuando quieras.</string>
+</resources>

@@ -1,0 +1,302 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../data/aventuras.dart';
+import '../data/focus_datos.dart';
+import '../logica/aventura.dart';
+import '../logica/bloqueo.dart';
+import '../logica/game_save.dart';
+import '../logica/genero.dart';
+import '../logica/inventario.dart';
+import '../logica/motor_aventuras.dart';
+import '../logica/sesion.dart';
+import '../servicios/almacen.dart';
+import '../servicios/plan_nativo.dart';
+import '../servicios/plataforma.dart';
+
+/// Lo que pasó al terminar una sesión, para mostrarlo una vez.
+class ResultadoSesion {
+  const ResultadoSesion({
+    required this.estado,
+    required this.recompensas,
+    required this.misionesCompletas,
+    required this.historiasNuevas,
+    this.aventurasCompletas = const [],
+  });
+
+  final EstadoSesion estado;
+  final List<Otorgamiento> recompensas;
+  final List<Mision> misionesCompletas;
+  final int historiasNuevas;
+
+  /// Aventuras que se completaron con esta sesión (para mostrar el festejo).
+  final List<Aventura> aventurasCompletas;
+}
+
+/// Une la partida, el reloj y el celular. Las pantallas leen de acá y
+/// llaman a sus acciones.
+class Controlador extends ChangeNotifier with WidgetsBindingObserver {
+  Controlador({
+    required this.almacen,
+    required this.plataforma,
+    MotorAventuras? motor,
+    int Function()? reloj,
+    this.debug = kDebugMode,
+  }) : motor = motor ?? motorAventuras,
+       _reloj = reloj ?? (() => DateTime.now().millisecondsSinceEpoch);
+
+  final Almacen almacen;
+  final Plataforma plataforma;
+  final MotorAventuras motor;
+  final int Function() _reloj;
+
+  /// En la app de prueba se puede elegir 1 minuto.
+  final bool debug;
+
+  GameSave? _partida;
+  EstadoPermisos permisos = const EstadoPermisos();
+
+  /// El resultado de la última sesión, hasta que se muestra.
+  ResultadoSesion? resultado;
+
+  /// La última app que se intentó abrir mientras descansaba.
+  AppBloqueada? appBloqueada;
+
+  Timer? _tic;
+  StreamSubscription<AppBloqueada>? _sub;
+
+  /// La escritura anterior, para guardar de a una y en orden.
+  Future<void>? _escribiendo;
+  final _azar = Random();
+
+  int get ahora => _reloj();
+  bool get cargada => _partida != null;
+  GameSave get partida => _partida!;
+  Sesion? get sesion => _partida?.sesionActual;
+  int get minutosMinimoElegible => debug ? minutosMinimoDebug : minutosMinimo;
+
+  // ── Arranque ───────────────────────────────────────────────────────────
+
+  Future<void> cargar() async {
+    WidgetsBinding.instance.addObserver(this);
+    _partida = GameSave.decode(
+      await almacen.leer(),
+      focusInicial: const PreferenciasFocus(minutos: duracionInicial),
+    );
+    _sub = plataforma.appsBloqueadas.listen(_alBloquear);
+    final pendiente = await plataforma.appBloqueadaPendiente();
+    if (pendiente != null) appBloqueada = pendiente;
+    await refrescarPermisos();
+    await _revisar(guardarSiempre: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      refrescarPermisos();
+      _revisar();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _tic?.cancel();
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> refrescarPermisos() async {
+    permisos = await plataforma.permisos();
+    notifyListeners();
+  }
+
+  void _alBloquear(AppBloqueada a) {
+    appBloqueada = a;
+    notifyListeners();
+  }
+
+  void avisoBloqueoVisto() {
+    appBloqueada = null;
+    notifyListeners();
+  }
+
+  void resultadoVisto() {
+    resultado = null;
+    notifyListeners();
+  }
+
+  // ── Reloj ──────────────────────────────────────────────────────────────
+
+  /// Si la sesión terminó (aunque haya sido con la app cerrada), da sus
+  /// recompensas y la guarda en el historial.
+  Future<void> _revisar({bool guardarSiempre = false}) async {
+    final g = _partida;
+    if (g == null) return;
+    final s = g.sesionActual;
+    if (s != null && s.estado(ahora).terminada) {
+      await _cerrar();
+    } else if (guardarSiempre) {
+      await _guardar(g);
+    }
+    _ajustarTic();
+    notifyListeners();
+  }
+
+  void _ajustarTic() {
+    final enCurso = sesion?.estado(ahora).enCurso ?? false;
+    if (enCurso && _tic == null) {
+      _tic = Timer.periodic(const Duration(seconds: 1), (_) => _revisar());
+    } else if (!enCurso) {
+      _tic?.cancel();
+      _tic = null;
+    }
+  }
+
+  Future<void> _cerrar() async {
+    final antes = partida;
+    final s = antes.sesionActual!;
+    final t = ahora;
+    final estado = s.estado(t);
+    final historiasAntes = motor.historiasAbiertas(antes.inventario).length;
+    final (despues, nuevas) = antes.cerrarSesion(motor, t);
+    final completas = <Mision>[];
+    for (final o in nuevas) {
+      final m = motor.aventura(o.aventuraId)?.mision(o.misionId);
+      if (m != null &&
+          !motor.completa(m, antes.inventario) &&
+          motor.completa(m, despues.inventario) &&
+          !completas.contains(m)) {
+        completas.add(m);
+      }
+    }
+    resultado = ResultadoSesion(
+      estado: estado,
+      recompensas: nuevas,
+      misionesCompletas: completas,
+      aventurasCompletas: [
+        for (final a in motor.aventuras)
+          if (motor.estado(a, antes.inventario) != EstadoAventura.completada &&
+              motor.estado(a, despues.inventario) == EstadoAventura.completada)
+            a,
+      ],
+      historiasNuevas:
+          motor.historiasAbiertas(despues.inventario).length - historiasAntes,
+    );
+    await _guardar(despues);
+  }
+
+  /// Guarda la partida y le avisa a Android el plan nuevo. Una escritura por
+  /// vez, en orden.
+  Future<void> _guardar(GameSave g) {
+    _partida = g;
+    final texto = g.encode();
+    final plan = planNativo(g.sesionActual, g.bloqueo, ahora);
+    Future<void> escribir() async {
+      await almacen.escribir(texto);
+      await plataforma.aplicarPlan(plan);
+    }
+
+    final antes = _escribiendo;
+    return _escribiendo = antes == null
+        ? escribir()
+        : antes.then((_) => escribir());
+  }
+
+  /// La pantalla cambia en el momento; el guardado sigue atrás.
+  Future<void> _cambiar(GameSave g) {
+    final guardado = _guardar(g);
+    _ajustarTic();
+    notifyListeners();
+    return guardado;
+  }
+
+  // ── Antes de empezar ───────────────────────────────────────────────────
+
+  /// Aventura y misión de la próxima sesión.
+  (Aventura, Mision)? get proxima => motor.sugerida(
+    partida.inventario,
+    aventuraId: partida.aventuraElegida,
+    misionId: partida.misionElegida,
+  );
+
+  Future<void> elegirMision(Aventura a, Mision m) =>
+      _cambiar(partida.copyWith(aventuraElegida: a.id, misionElegida: m.id));
+
+  Future<void> elegirMinutos(int minutos) => _cambiar(
+    partida.copyWith(
+      focus: partida.focus.copyWith(
+        minutos: minutos.clamp(minutosMinimoElegible, minutosMaximo),
+      ),
+    ),
+  );
+
+  Future<void> elegirModo(ModoFocus modo) =>
+      _cambiar(partida.copyWith(focus: partida.focus.copyWith(modo: modo)));
+
+  Future<void> elegirDescanso(String id) =>
+      _cambiar(partida.copyWith(focus: partida.focus.copyWith(descansoId: id)));
+
+  Future<void> elegirGenero(Genero g) => _cambiar(partida.copyWith(genero: g));
+
+  Future<void> cambiarBloqueo(PreferenciasBloqueo b) =>
+      _cambiar(partida.copyWith(bloqueo: b));
+
+  Future<void> marcarLeida(String historiaId) => marcarLeidas([historiaId]);
+
+  Future<void> marcarLeidas(Iterable<String> ids) => _cambiar(
+    partida.copyWith(historiasLeidas: {...partida.historiasLeidas, ...ids}),
+  );
+
+  /// Por qué no se puede empezar en modo profundo (null: se puede).
+  bool get faltaPermiso =>
+      partida.focus.modo == ModoFocus.profundo && !permisos.puedeBloquear;
+  bool get faltanApps =>
+      partida.focus.modo == ModoFocus.profundo && !partida.bloqueo.tieneAlgo;
+  bool get puedeEmpezar => sesion == null && !faltaPermiso && !faltanApps;
+
+  // ── Sesión ─────────────────────────────────────────────────────────────
+
+  Future<void> empezar() async {
+    if (!puedeEmpezar) return;
+    final t = ahora;
+    final f = partida.focus;
+    final d = opcionDescanso(f.descansoId);
+    final p = proxima;
+    final s = Sesion(
+      id: '$t-${_azar.nextInt(1 << 32).toRadixString(36)}',
+      creada: t,
+      aventuraId: p?.$1.id,
+      misionId: p?.$2.id,
+      minimoParaContarMs: minutosParaContar * 60 * 1000,
+      config: ConfigSesion.minutos(
+        modo: f.modo,
+        minutos: f.minutos,
+        porcentajePausa: porcentajePausaMaxima,
+        descansoCadaMinutos: d.cadaMinutos,
+        descansoMinutos: d.minutos,
+      ),
+    ).iniciar(t);
+    await _cambiar(partida.copyWith(sesionActual: s));
+  }
+
+  Future<void> pausar() => _accion((s, t) => s.pausar(t));
+  Future<void> reanudar() => _accion((s, t) => s.reanudar(t));
+  Future<void> descansar() => _accion((s, t) => s.descansarAhora(t));
+
+  Future<void> terminar() async {
+    await _accion((s, t) => s.terminar(t));
+    await _revisar();
+  }
+
+  Future<void> _accion(Sesion Function(Sesion, int) f) async {
+    final s = sesion;
+    if (s == null) return;
+    final nueva = f(s, ahora);
+    if (identical(nueva, s)) return;
+    await _cambiar(partida.copyWith(sesionActual: nueva));
+  }
+}

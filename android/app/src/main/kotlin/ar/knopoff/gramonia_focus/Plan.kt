@@ -1,0 +1,75 @@
+package ar.knopoff.gramonia_focus
+
+import android.content.Context
+import org.json.JSONObject
+
+/**
+ * El plan que manda Gramonia (Dart) cada vez que cambia la sesión: cuándo
+ * bloquear, qué apps y qué avisos dar. Se guarda en el celular para que el
+ * bloqueo y los avisos sigan funcionando con Gramonia cerrada o después de
+ * reiniciar el teléfono. Las reglas de qué apps se bloquean están en
+ * Bloqueo.kt; el temporizador solo aporta los intervalos.
+ */
+object Plan {
+    private const val PREFS = "gramonia_focus_plan"
+    private const val KEY = "plan"
+
+    data class Aviso(val id: Int, val cuando: Long, val titulo: String, val texto: String)
+
+    data class Datos(
+        val bloqueos: List<LongArray>,
+        val soloElegidas: Boolean,
+        val bloqueadas: Set<String>,
+        val permitidas: Set<String>,
+        val avisos: List<Aviso>,
+        val canal: String,
+    ) {
+        fun bloqueandoA(ahora: Long) = bloqueos.any { ahora >= it[0] && ahora < it[1] }
+
+        /** Cuándo termina el bloqueo que está pasando a la hora [ahora]. */
+        fun finDelBloqueo(ahora: Long) = bloqueos.firstOrNull { ahora >= it[0] && ahora < it[1] }?.get(1)
+    }
+
+    @Volatile private var cacheTexto: String? = null
+    @Volatile private var cache: Datos? = null
+
+    fun guardar(ctx: Context, json: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).commit()
+        cacheTexto = null
+    }
+
+    fun leer(ctx: Context): Datos? {
+        val texto = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return null
+        if (texto == cacheTexto) return cache
+        val datos = try { parse(texto) } catch (e: Exception) { null }
+        cacheTexto = texto
+        cache = datos
+        return datos
+    }
+
+    private fun parse(texto: String): Datos {
+        val j = JSONObject(texto)
+        val b = j.getJSONArray("bloqueos")
+        val bloqueos = (0 until b.length()).map {
+            val par = b.getJSONArray(it)
+            longArrayOf(par.getLong(0), par.getLong(1))
+        }
+        fun conjunto(nombre: String): Set<String> {
+            val a = j.getJSONArray(nombre)
+            return (0 until a.length()).map { a.getString(it) }.toSet()
+        }
+        val a = j.getJSONArray("avisos")
+        val avisos = (0 until a.length()).map {
+            val o = a.getJSONObject(it)
+            Aviso(o.getInt("id"), o.getLong("cuando"), o.getString("titulo"), o.getString("texto"))
+        }
+        return Datos(
+            bloqueos = bloqueos,
+            soloElegidas = j.getString("modo") == "soloElegidas",
+            bloqueadas = conjunto("bloqueadas"),
+            permitidas = conjunto("permitidas"),
+            avisos = avisos,
+            canal = j.optString("canal", "Focus"),
+        )
+    }
+}

@@ -1,0 +1,169 @@
+package ar.knopoff.gramonia_focus
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
+import kotlin.concurrent.thread
+
+/**
+ * Puente entre Gramonia (Dart) y Android: permisos, lista de apps, plan de
+ * bloqueo y avisos. El canal se llama "gramonia/focus" (ver
+ * lib/servicios/plataforma.dart).
+ */
+class MainActivity : FlutterActivity() {
+    companion object {
+        const val EXTRA_APP_BLOQUEADA = "appBloqueada"
+        private const val CANAL = "gramonia/focus"
+        private const val PEDIDO_NOTIFICACIONES = 7
+    }
+
+    private var canal: MethodChannel? = null
+    private var bloqueadaPendiente: String? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        bloqueadaPendiente = intent?.getStringExtra(EXTRA_APP_BLOQUEADA)
+        val c = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL)
+        canal = c
+        c.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "permisos" -> result.success(permisos())
+                "abrirPermiso" -> {
+                    abrirPermiso(call.argument<String>("cual") ?: "")
+                    result.success(null)
+                }
+                "apps" -> listarApps { result.success(it) }
+                "aplicarPlan" -> {
+                    val json = call.argument<String>("plan") ?: "{}"
+                    Plan.guardar(this, json)
+                    Avisos.programar(this, Plan.leer(this))
+                    result.success(null)
+                }
+                "appBloqueadaPendiente" -> {
+                    result.success(bloqueadaPendiente?.let { info(it) })
+                    bloqueadaPendiente = null
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val paquete = intent.getStringExtra(EXTRA_APP_BLOQUEADA) ?: return
+        canal?.invokeMethod("appBloqueada", info(paquete))
+    }
+
+    private fun info(paquete: String): Map<String, String> {
+        val nombre = try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(paquete, 0)).toString()
+        } catch (_: Exception) { paquete }
+        return mapOf("paquete" to paquete, "nombre" to nombre)
+    }
+
+    // ── Permisos ────────────────────────────────────────────────────────
+
+    private fun accesibilidadActiva(): Boolean {
+        val activos = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        val nuestro = "$packageName/${BloqueoService::class.java.name}"
+        return activos.split(':').any { it.equals(nuestro, ignoreCase = true) }
+    }
+
+    private fun permisos(): Map<String, Any> {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        return mapOf(
+            "sdk" to Build.VERSION.SDK_INT,
+            "accesibilidad" to accesibilidadActiva(),
+            "notificaciones" to nm.areNotificationsEnabled(),
+            "alarmas" to (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()),
+            "bateria" to pm.isIgnoringBatteryOptimizations(packageName),
+        )
+    }
+
+    private fun abrirPermiso(cual: String) {
+        val paquete = Uri.parse("package:$packageName")
+        val intent = when (cual) {
+            "accesibilidad" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            "infoApp" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paquete)
+            "notificaciones" -> {
+                val prefs = getSharedPreferences("gramonia_focus_permisos", Context.MODE_PRIVATE)
+                val yaPedido = prefs.getBoolean("notificacionesPedidas", false)
+                if (Build.VERSION.SDK_INT >= 33 && !yaPedido &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    prefs.edit().putBoolean("notificacionesPedidas", true).apply()
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PEDIDO_NOTIFICACIONES)
+                    return
+                }
+                if (Build.VERSION.SDK_INT >= 26) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                } else {
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paquete)
+                }
+            }
+            "alarmas" -> if (Build.VERSION.SDK_INT >= 31) {
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, paquete)
+            } else return
+            "bateria" -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, paquete)
+            else -> return
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            // Algunos celulares no tienen esa pantalla: la info de la app sí.
+            try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paquete)) } catch (_: Exception) {}
+        }
+    }
+
+    // ── Apps instaladas ─────────────────────────────────────────────────
+
+    private fun listarApps(listo: (List<Map<String, Any>>) -> Unit) {
+        val ctx = applicationContext
+        thread {
+            val pm = ctx.packageManager
+            val libres = Bloqueo.siempreLibres(ctx)
+            val apps = Bloqueo.lanzables(ctx)
+                .filter { it != ctx.packageName }
+                .mapNotNull { paquete ->
+                    try {
+                        val ai = pm.getApplicationInfo(paquete, 0)
+                        mapOf(
+                            "paquete" to paquete,
+                            "nombre" to pm.getApplicationLabel(ai).toString(),
+                            "icono" to icono(pm.getApplicationIcon(ai)),
+                            "libre" to (paquete in libres),
+                        )
+                    } catch (_: Exception) { null }
+                }
+                .sortedBy { (it["nombre"] as String).lowercase() }
+            Handler(Looper.getMainLooper()).post { listo(apps) }
+        }
+    }
+
+    private fun icono(d: android.graphics.drawable.Drawable): ByteArray {
+        val lado = 96
+        val bmp = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, lado, lado)
+        d.draw(Canvas(bmp))
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+        return out.toByteArray()
+    }
+}
