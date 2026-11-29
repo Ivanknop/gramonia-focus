@@ -2,6 +2,7 @@ package ar.knopoff.gramonia_focus
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -51,7 +53,9 @@ class MainActivity : FlutterActivity() {
                 "aplicarPlan" -> {
                     val json = call.argument<String>("plan") ?: "{}"
                     Plan.guardar(this, json)
-                    Avisos.programar(this, Plan.leer(this))
+                    val plan = Plan.leer(this)
+                    Avisos.programar(this, plan)
+                    VigiaService.encender(this, plan)
                     result.success(null)
                 }
                 "appBloqueadaPendiente" -> {
@@ -78,10 +82,15 @@ class MainActivity : FlutterActivity() {
 
     // ── Permisos ────────────────────────────────────────────────────────
 
-    private fun accesibilidadActiva(): Boolean {
-        val activos = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val nuestro = "$packageName/${BloqueoService::class.java.name}"
-        return activos.split(':').any { it.equals(nuestro, ignoreCase = true) }
+    private fun usoPermitido(): Boolean {
+        val ops = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val modo = if (Build.VERSION.SDK_INT >= 29) {
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+        }
+        return modo == AppOpsManager.MODE_ALLOWED
     }
 
     private fun permisos(): Map<String, Any> {
@@ -90,7 +99,8 @@ class MainActivity : FlutterActivity() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         return mapOf(
             "sdk" to Build.VERSION.SDK_INT,
-            "accesibilidad" to accesibilidadActiva(),
+            "uso" to usoPermitido(),
+            "encima" to Settings.canDrawOverlays(this),
             "notificaciones" to nm.areNotificationsEnabled(),
             "alarmas" to (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()),
             "bateria" to pm.isIgnoringBatteryOptimizations(packageName),
@@ -100,7 +110,8 @@ class MainActivity : FlutterActivity() {
     private fun abrirPermiso(cual: String) {
         val paquete = Uri.parse("package:$packageName")
         val intent = when (cual) {
-            "accesibilidad" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            "uso" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+            "encima" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, paquete)
             "infoApp" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paquete)
             "notificaciones" -> {
                 val prefs = getSharedPreferences("gramonia_focus_permisos", Context.MODE_PRIVATE)

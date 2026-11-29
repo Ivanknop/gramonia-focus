@@ -6,30 +6,36 @@ import 'package:flutter/services.dart';
 class EstadoPermisos {
   const EstadoPermisos({
     this.sdk = 0,
-    this.accesibilidad = false,
+    this.uso = false,
+    this.encima = false,
     this.notificaciones = false,
     this.alarmas = false,
     this.bateria = false,
   });
 
   final int sdk;
-  final bool accesibilidad;
+
+  /// Acceso de uso: saber qué app está al frente.
+  final bool uso;
+
+  /// Mostrar sobre otras apps: poder volver a Gramonia.
+  final bool encima;
   final bool notificaciones;
   final bool alarmas;
   final bool bateria;
 
-  /// Lo único imprescindible para bloquear es Accesibilidad.
-  bool get puedeBloquear => accesibilidad;
+  /// Para bloquear hacen falta los dos.
+  bool get puedeBloquear => uso && encima;
 
-  bool get todos => accesibilidad && notificaciones && alarmas && bateria;
+  bool get todos => puedeBloquear && notificaciones && alarmas && bateria;
 
-  /// Desde Android 13, el permiso de Accesibilidad viene restringido en las
-  /// apps instaladas desde un APK.
+  /// En algunos celulares (Android 13 o más), estos permisos vienen
+  /// restringidos en las apps instaladas desde un APK.
   bool get puedeEstarRestringido => sdk >= 33;
 }
 
 /// Los permisos que se pueden abrir desde la guía.
-enum Permiso { accesibilidad, infoApp, notificaciones, alarmas, bateria }
+enum Permiso { uso, encima, infoApp, notificaciones, alarmas, bateria }
 
 /// Una app instalada.
 class AppInstalada {
@@ -98,7 +104,8 @@ class PlataformaAndroid implements Plataforma {
       if (m == null) return const EstadoPermisos();
       return EstadoPermisos(
         sdk: m['sdk'] as int? ?? 0,
-        accesibilidad: m['accesibilidad'] == true,
+        uso: m['uso'] == true,
+        encima: m['encima'] == true,
         notificaciones: m['notificaciones'] == true,
         alarmas: m['alarmas'] == true,
         bateria: m['bateria'] == true,

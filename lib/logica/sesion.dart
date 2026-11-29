@@ -154,6 +154,7 @@ class Sesion {
     this.misionId,
     this.minimoParaContarMs = _minuto,
     this.desfaseMs = 0,
+    this.sinPremio = false,
   });
 
   /// Identificador único. Se usa para no dar dos veces la misma recompensa.
@@ -180,6 +181,10 @@ class Sesion {
   /// 0; si se descansa antes de tiempo, pasa a ese momento y el próximo
   /// descanso llega un intervalo completo después.
   final int desfaseMs;
+
+  /// Se suspendió una sesión profunda: el tiempo cuenta, pero no da premio.
+  /// Se guarda al terminar, así las sesiones viejas no cambian.
+  final bool sinPremio;
 
   // ── Consultas ──────────────────────────────────────────────────────────
 
@@ -329,10 +334,18 @@ class Sesion {
     ]);
   }
 
-  /// Quien juega termina la sesión antes de tiempo.
+  /// Si terminar ahora pierde lo juntado en esta sesión (solo en profundo).
+  bool get terminarPierdePremio => config.modo == ModoFocus.profundo;
+
+  /// Quien juega termina la sesión antes de tiempo. En profundo, se pierde el
+  /// premio de esta sesión (nunca lo de las anteriores).
   Sesion terminar(int ahora) {
     if (!estado(ahora).enCurso) return this;
-    return _copia(tramos: _cortar(ahora), cortadaEn: ahora);
+    return _copia(
+      tramos: _cortar(ahora),
+      cortadaEn: ahora,
+      sinPremio: terminarPierdePremio,
+    );
   }
 
   /// Elige otra misión (solo mientras no terminó).
@@ -355,6 +368,7 @@ class Sesion {
     int? desfaseMs,
     String? aventuraId,
     String? misionId,
+    bool? sinPremio,
   }) => Sesion(
     id: id,
     config: config,
@@ -368,6 +382,7 @@ class Sesion {
     misionId: misionId ?? this.misionId,
     minimoParaContarMs: minimoParaContarMs,
     desfaseMs: desfaseMs ?? this.desfaseMs,
+    sinPremio: sinPremio ?? this.sinPremio,
   );
 
   Map<String, dynamic> toJson() => {
@@ -380,6 +395,7 @@ class Sesion {
     'mision': misionId,
     'minimo': minimoParaContarMs,
     'desfase': desfaseMs,
+    'sinPremio': sinPremio,
   };
 
   factory Sesion.fromJson(Map<String, dynamic> j) => Sesion(
@@ -396,6 +412,7 @@ class Sesion {
     minimoParaContarMs: j['minimo'] as int? ?? _minuto,
     // Campo nuevo y opcional: las partidas que no lo tienen siguen igual.
     desfaseMs: j['desfase'] as int? ?? 0,
+    sinPremio: j['sinPremio'] as bool? ?? false,
   );
 }
 

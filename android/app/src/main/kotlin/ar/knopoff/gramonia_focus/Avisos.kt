@@ -85,5 +85,9 @@ class AvisoReceiver : BroadcastReceiver() {
 
 /** Al reiniciar el celular o actualizar la app, las alarmas se borran: se vuelven a programar. */
 class ArranqueReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) = Avisos.programar(ctx, Plan.leer(ctx))
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val plan = Plan.leer(ctx)
+        Avisos.programar(ctx, plan)
+        VigiaService.encender(ctx, plan)
+    }
 }

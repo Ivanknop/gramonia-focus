@@ -74,7 +74,7 @@ void main() {
   testWidgets('la primera vez pregunta cómo hablarte', (tester) async {
     await arrancar(tester);
     expect(find.text(Textos.bienvenidaTexto), findsOneWidget);
-    expect(find.text('v0.1.0'), findsOneWidget);
+    expect(find.text('v0.1.1'), findsOneWidget);
     await tester.tap(find.text(Textos.generoChica));
     await tester.pump();
     expect(find.text(Textos.focusTitulo), findsWidgets);
@@ -148,10 +148,10 @@ void main() {
     expect(c.puedeEmpezar, isFalse);
     await tocar(tester, 'ver-permisos');
     await tester.pumpAndSettle();
-    expect(find.text(Textos.permisoAccesibilidadTitulo), findsOneWidget);
-    expect(find.text(Textos.permisoRestringidoTitulo), findsOneWidget);
+    expect(find.text(Textos.permisoUsoTitulo), findsOneWidget);
+    expect(find.text(Textos.permisoRestringidoTitulo), findsWidgets);
     await tester.tap(find.text(Textos.permisoAbrir).first);
-    expect(plataforma.abiertos, [Permiso.accesibilidad]);
+    expect(plataforma.abiertos, [Permiso.uso]);
   });
 
   testWidgets('modo profundo con permiso y apps: manda el bloqueo a Android', (
@@ -160,7 +160,7 @@ void main() {
     final (c, _, plataforma, _) = await arrancar(
       tester,
       partida: conGenero.replaceFirst('"normal"', '"profundo"'),
-      permisos: const EstadoPermisos(sdk: 34, accesibilidad: true),
+      permisos: const EstadoPermisos(sdk: 34, uso: true, encima: true),
     );
     c.cambiarBloqueo(c.partida.bloqueo.alternar('com.ejemplo.juego'));
     await tester.pump();
@@ -176,6 +176,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining(Textos.appBloqueadaTitulo), findsOneWidget);
     expect(find.text('Sigo concentrada'), findsOneWidget);
+
+    // Seguir: la sesión no cambia, y otro intento vuelve a avisar.
+    await tocar(tester, 'aviso-seguir');
+    await tester.pumpAndSettle();
+    expect(find.text(Textos.estadoActiva), findsOneWidget);
+    plataforma.simularBloqueo(const AppBloqueada('com.ejemplo.juego', 'Juego'));
+    await tester.pumpAndSettle();
+    // Un intento con el aviso abierto no lo repite.
+    plataforma.simularBloqueo(const AppBloqueada('com.ejemplo.juego', 'Juego'));
+    await tocar(tester, 'aviso-pausar');
+    await tester.pumpAndSettle();
+    expect(find.text(Textos.estadoPausa), findsOneWidget);
+    expect(find.textContaining(Textos.appBloqueadaTitulo), findsNothing);
+  });
+
+  testWidgets('modo profundo: suspender desde el aviso pierde el premio', (
+    tester,
+  ) async {
+    final (c, _, plataforma, reloj) = await arrancar(
+      tester,
+      partida: conGenero.replaceFirst('"normal"', '"profundo"'),
+      permisos: const EstadoPermisos(sdk: 34, uso: true, encima: true),
+    );
+    c.cambiarBloqueo(c.partida.bloqueo.alternar('com.ejemplo.juego'));
+    await tester.pump();
+    await empezar(tester);
+    reloj.t += 12 * min;
+    await tester.pump(const Duration(seconds: 1));
+    plataforma.simularBloqueo(const AppBloqueada('com.ejemplo.juego', 'Juego'));
+    await tester.pumpAndSettle();
+    await tocar(tester, 'aviso-suspender');
+    await tester.pumpAndSettle();
+    // Antes de perder nada, se avisa y se puede seguir.
+    expect(find.text(Textos.suspenderTexto), findsOneWidget);
+    await tocar(tester, 'terminar-si');
+    await tester.pumpAndSettle();
+    expect(find.text(Textos.suspendidaTexto), findsOneWidget);
+    expect(c.partida.inventario.total, 0);
+    expect(c.partida.historial.single.focoHecho(reloj.t), 12 * min);
   });
 
   testWidgets('descansar ahora y volver ya', (tester) async {

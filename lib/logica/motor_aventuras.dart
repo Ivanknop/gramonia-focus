@@ -135,10 +135,13 @@ class MotorAventuras {
 
   /// Lo que da una sesión terminada. Va a la misión elegida; si sobra, a las
   /// siguientes misiones que se puedan jugar de la misma aventura. Una sesión
-  /// en curso, cancelada o que ya dio recompensa, no da nada.
+  /// en curso, cancelada, suspendida en profundo o que ya dio recompensa, no
+  /// da nada.
   List<Otorgamiento> recompensas(Sesion s, Inventario inv, int ahora) {
     final estado = s.estado(ahora);
-    if (!estado.terminada || inv.yaRecibida(s.id)) return const [];
+    if (!estado.terminada || s.sinPremio || inv.yaRecibida(s.id)) {
+      return const [];
+    }
     final sugerencia = sugerida(
       inv,
       aventuraId: s.aventuraId,

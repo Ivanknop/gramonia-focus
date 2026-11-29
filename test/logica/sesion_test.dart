@@ -152,6 +152,17 @@ void main() {
     expect(s.terminar(t0 + 20 * 1000).estado(t0 + min), EstadoSesion.cancelada);
   });
 
+  test('terminar en profundo pierde el premio; en normal no', () {
+    final p = nueva(modo: ModoFocus.profundo).iniciar(t0);
+    expect(p.terminar(t0 + 12 * min).sinPremio, isTrue);
+    final n = nueva(modo: ModoFocus.normal).iniciar(t0);
+    expect(n.terminar(t0 + 12 * min).sinPremio, isFalse);
+    // Se guarda; y una sesión de una versión anterior conserva su premio.
+    final j = p.terminar(t0 + 12 * min).toJson();
+    expect(Sesion.fromJson(j).sinPremio, isTrue);
+    expect(Sesion.fromJson(j..remove('sinPremio')).sinPremio, isFalse);
+  });
+
   test('una sesión terminada ya no cambia', () {
     final s = nueva().iniciar(t0);
     final c = s.terminar(t0 + 12 * min);

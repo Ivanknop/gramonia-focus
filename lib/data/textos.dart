@@ -48,7 +48,8 @@ abstract final class Textos {
   static const modoNormalAyuda =
       'Cuenta el tiempo. Podés usar el celular como siempre.';
   static const modoProfundoAyuda =
-      'Cuenta el tiempo y hace descansar las apps que elijas.';
+      'Cuenta el tiempo y hace descansar las apps que elijas. '
+      'Los premios se juntan al llegar al final.';
   static const descansosTitulo = 'Descansos';
   static const pausaAyuda = 'Podés pausar hasta';
   static const elegirApps = 'Elegir apps';
@@ -58,7 +59,7 @@ abstract final class Textos {
     _ => '$n apps van a descansar',
   };
   static const todasMenosPermitidas = 'Descansan todas, menos las permitidas';
-  static const faltanPermisos = 'Para el modo profundo falta un permiso.';
+  static const faltanPermisos = 'Para el modo profundo faltan permisos.';
   static const verComo = 'Ver cómo';
   static const empezar = '¡A concentrarse!';
 
@@ -88,6 +89,10 @@ abstract final class Textos {
   static const terminarTexto =
       'No pasa nada. Lo que ya te concentraste cuenta igual, '
       'y podés empezar otra sesión cuando quieras.';
+  static const suspenderTexto =
+      'Si suspendés ahora, lo de esta sesión no se junta. '
+      'Lo que ya tenías sigue guardado.';
+  static const suspenderSi = 'Sí, suspender';
   static const terminarSi = 'Sí, terminar';
   static const terminarNo = 'Seguir';
   static String juntandoPara(String mision) => 'Juntando para: $mision';
@@ -98,6 +103,9 @@ abstract final class Textos {
   static const canceladaTitulo = 'Sesión terminada';
   static const canceladaTexto =
       'Esta vez fue muy cortita para juntar algo. ¡La próxima seguro que sí!';
+  static const suspendidaTexto =
+      'Esta vez no juntamos nada. Lo que ya tenías sigue guardado. '
+      'Cuando quieras, probamos de nuevo.';
   static const sinRecompensaTexto =
       'Te concentraste un ratito. Para juntar algo hacen falta unos minutos más.';
   static String juntaste(String cosas) => 'Sofía juntó $cosas.';
@@ -117,7 +125,9 @@ abstract final class Textos {
   // ── Aviso cuando se abre una app que descansa ─────────────────────────
   static const appBloqueadaTitulo = 'Esa app está descansando';
   static String appBloqueadaTexto(String falta) =>
-      'Vuelve cuando termine la concentración. Faltan $falta. ¡Vos podés!';
+      'Vuelve cuando termine la concentración. Faltan $falta. '
+      '¿Qué querés hacer?';
+  static const suspender = 'Suspender';
   static const seguirConcentrado =
       '{Sigo concentrado|Sigo concentrada|Sigo con la concentración}';
 
@@ -131,6 +141,11 @@ abstract final class Textos {
   static const notifPausaTitulo = 'Se terminó la pausa';
   static const notifPausaTexto = 'La concentración sigue sola.';
   static const notifCanal = 'Focus';
+
+  /// La notificación fija del modo profundo.
+  static const vigiaCanal = 'Modo profundo';
+  static const vigiaTitulo = 'Concentración profunda';
+  static const vigiaTexto = 'Gramonia cuida que las apps descansen.';
 
   // ── Elegir apps ────────────────────────────────────────────────────────
   static const appsTitulo = 'Apps que descansan';
@@ -155,15 +170,20 @@ abstract final class Textos {
   static const permisoFalta = 'Falta';
   static const permisoAbrir = 'Abrir ajustes';
 
-  static const permisoAccesibilidadTitulo = '1. Accesibilidad';
-  static const permisoAccesibilidadPara =
-      'Sirve para que Gramonia se dé cuenta cuando se abre una app que descansa, '
-      'y te lleve de vuelta. Gramonia no lee lo que escribís ni lo que ves: '
-      'solo mira qué app se abrió.';
-  static const permisoAccesibilidadPasos = [
+  static const permisoUsoTitulo = '1. Acceso de uso';
+  static const permisoUsoPara =
+      'Sirve para que Gramonia se dé cuenta cuando se abre una app que descansa. '
+      'No lee lo que escribís ni lo que ves: solo mira qué app se abrió.';
+  static const permisoUsoPasos = [
     'Tocá "Abrir ajustes".',
-    'Buscá "Apps instaladas" o "Apps descargadas".',
-    'Tocá "Gramonia Focus" y activalo.',
+    'Buscá "Gramonia Focus" y activalo.',
+  ];
+  static const permisoEncimaTitulo = '2. Mostrar sobre otras apps';
+  static const permisoEncimaPara =
+      'Sirve para que Gramonia vuelva a la pantalla cuando se abre una app que descansa.';
+  static const permisoEncimaPasos = [
+    'Tocá "Abrir ajustes".',
+    'Buscá "Gramonia Focus" y activalo.',
   ];
   static const permisoRestringidoTitulo =
       '¿Aparece gris o dice "Configuración restringida"?';
@@ -176,21 +196,21 @@ abstract final class Textos {
   ];
   static const permisoAbrirInfo = 'Abrir info de la app';
 
-  static const permisoNotifTitulo = '2. Notificaciones';
+  static const permisoNotifTitulo = '3. Notificaciones';
   static const permisoNotifPara =
       'Para avisarte cuando termina la concentración o el descanso.';
   static const permisoNotifPasos = [
     'Tocá "Abrir ajustes" y después "Permitir".',
   ];
 
-  static const permisoAlarmasTitulo = '3. Alarmas a horario';
+  static const permisoAlarmasTitulo = '4. Alarmas a horario';
   static const permisoAlarmasPara =
       'Para que el aviso llegue justo a tiempo, aunque el celular duerma.';
   static const permisoAlarmasPasos = [
     'Tocá "Abrir ajustes" y activá "Gramonia Focus".',
   ];
 
-  static const permisoBateriaTitulo = '4. Batería sin restricciones';
+  static const permisoBateriaTitulo = '5. Batería sin restricciones';
   static const permisoBateriaPara =
       'Algunos celulares apagan las apps para ahorrar batería. '
       'Así el modo profundo no se corta en medio de la concentración.';

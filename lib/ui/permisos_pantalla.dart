@@ -26,13 +26,27 @@ class PermisosPantalla extends StatelessWidget {
               const Text(Textos.permisosIntro),
               const SizedBox(height: 16),
               _Paso(
-                key: const ValueKey('permiso-accesibilidad'),
-                titulo: Textos.permisoAccesibilidadTitulo,
-                para: Textos.permisoAccesibilidadPara,
-                pasos: Textos.permisoAccesibilidadPasos,
-                listo: p.accesibilidad,
-                abrir: () => c.plataforma.abrirPermiso(Permiso.accesibilidad),
-                extra: p.accesibilidad || !p.puedeEstarRestringido
+                key: const ValueKey('permiso-uso'),
+                titulo: Textos.permisoUsoTitulo,
+                para: Textos.permisoUsoPara,
+                pasos: Textos.permisoUsoPasos,
+                listo: p.uso,
+                abrir: () => c.plataforma.abrirPermiso(Permiso.uso),
+                extra: p.uso || !p.puedeEstarRestringido
+                    ? null
+                    : _Restringido(
+                        onAbrir: () =>
+                            c.plataforma.abrirPermiso(Permiso.infoApp),
+                      ),
+              ),
+              _Paso(
+                key: const ValueKey('permiso-encima'),
+                titulo: Textos.permisoEncimaTitulo,
+                para: Textos.permisoEncimaPara,
+                pasos: Textos.permisoEncimaPasos,
+                listo: p.encima,
+                abrir: () => c.plataforma.abrirPermiso(Permiso.encima),
+                extra: p.encima || !p.puedeEstarRestringido
                     ? null
                     : _Restringido(
                         onAbrir: () =>

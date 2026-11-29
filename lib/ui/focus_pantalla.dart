@@ -517,35 +517,39 @@ class _EnCurso extends StatelessWidget {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           key: const ValueKey('terminar'),
-          onPressed: () => _confirmarTerminar(context),
+          onPressed: () => confirmarTerminar(context, c),
           icon: const Icon(Icons.stop),
           label: const Text(Textos.terminar),
         ),
       ],
     );
   }
+}
 
-  Future<void> _confirmarTerminar(BuildContext context) async {
-    final si = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(Textos.terminarTitulo),
-        content: const Text(Textos.terminarTexto),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(Textos.terminarNo),
-          ),
-          FilledButton(
-            key: const ValueKey('terminar-si'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(Textos.terminarSi),
-          ),
-        ],
-      ),
-    );
-    if (si == true) await c.terminar();
-  }
+/// Pregunta antes de terminar. En profundo avisa que se pierde el premio.
+Future<void> confirmarTerminar(BuildContext context, Controlador c) async {
+  final s = c.sesion;
+  if (s == null) return;
+  final pierde = s.terminarPierdePremio;
+  final si = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text(Textos.terminarTitulo),
+      content: Text(pierde ? Textos.suspenderTexto : Textos.terminarTexto),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text(Textos.terminarNo),
+        ),
+        FilledButton(
+          key: const ValueKey('terminar-si'),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(pierde ? Textos.suspenderSi : Textos.terminarSi),
+        ),
+      ],
+    ),
+  );
+  if (si == true) await c.terminar();
 }
 
 class _Dato extends StatelessWidget {

@@ -17,6 +17,12 @@ String planNativo(Sesion? s, PreferenciasBloqueo bloqueo, int ahora) {
     'permitidas': bloqueo.permitidas.toList()..sort(),
     'avisos': s == null ? const [] : avisos(s, ahora),
     'canal': Textos.notifCanal,
+    // La notificación fija mientras Gramonia cuida la concentración.
+    'vigia': {
+      'canal': Textos.vigiaCanal,
+      'titulo': Textos.vigiaTitulo,
+      'texto': Textos.vigiaTexto,
+    },
   });
 }
 

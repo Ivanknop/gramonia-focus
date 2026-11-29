@@ -4,6 +4,7 @@ import '../data/textos.dart';
 import '../data/version.dart';
 import '../logica/genero.dart';
 import '../logica/sesion.dart';
+import '../servicios/plataforma.dart';
 import 'coleccion_pantalla.dart';
 import 'controlador.dart';
 import 'festejo_pantalla.dart';
@@ -13,6 +14,8 @@ import 'historias_pantalla.dart';
 import 'perfil_pantalla.dart';
 import 'tema.dart';
 import 'widgets.dart';
+
+enum _Eleccion { seguir, pausar, suspender }
 
 /// Las cinco pestañas, y los avisos que aparecen arriba de todo (fin de
 /// sesión, app que descansa).
@@ -68,35 +71,73 @@ class _PrincipalState extends State<Principal> {
       }
       if (ver == true && mounted) setState(() => _tab = 1);
     } else if (b != null) {
+      await _appQueDescansa(b);
+      // Los intentos repetidos con el aviso abierto no lo abren otra vez.
       c.avisoBloqueoVisto();
-      setState(() => _tab = 0);
-      final s = c.sesion;
-      final falta = s == null ? 0 : s.focoRestante(c.ahora);
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          icon: const Icon(Icons.do_not_disturb_on_outlined, size: 48),
-          title: Text(
-            '${b.nombre}\n${Textos.appBloqueadaTitulo}',
-            textAlign: TextAlign.center,
-          ),
-          content: Text(
-            Textos.appBloqueadaTexto(Textos.duracion(falta)),
-            textAlign: TextAlign.center,
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                conGenero(Textos.seguirConcentrado, c.partida.genero),
-              ),
-            ),
-          ],
-        ),
-      );
     }
     _mostrando = false;
     _avisos();
+  }
+
+  /// Se abrió una app que descansa: seguir, pausar o suspender.
+  Future<void> _appQueDescansa(AppBloqueada b) async {
+    final s = c.sesion;
+    // El aviso pudo llegar justo al pausar o al terminar.
+    if (s == null ||
+        s.config.modo != ModoFocus.profundo ||
+        s.estado(c.ahora) != EstadoSesion.activa) {
+      return;
+    }
+    setState(() => _tab = 0);
+    final pausa = s.pausaDisponible(c.ahora);
+    final que = await showDialog<_Eleccion>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.do_not_disturb_on_outlined, size: 48),
+        title: Text(
+          '${b.nombre}\n${Textos.appBloqueadaTitulo}',
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          [
+            Textos.appBloqueadaTexto(Textos.duracion(s.focoRestante(c.ahora))),
+            pausa > 0
+                ? Textos.pausaQueda(Textos.duracion(pausa))
+                : Textos.sinPausa,
+          ].join('\n\n'),
+          textAlign: TextAlign.center,
+        ),
+        actionsOverflowButtonSpacing: 8,
+        actions: [
+          TextButton(
+            key: const ValueKey('aviso-suspender'),
+            onPressed: () => Navigator.pop(context, _Eleccion.suspender),
+            child: const Text(Textos.suspender),
+          ),
+          FilledButton.tonal(
+            key: const ValueKey('aviso-pausar'),
+            onPressed: pausa > 0
+                ? () => Navigator.pop(context, _Eleccion.pausar)
+                : null,
+            child: const Text(Textos.pausar),
+          ),
+          FilledButton(
+            key: const ValueKey('aviso-seguir'),
+            onPressed: () => Navigator.pop(context, _Eleccion.seguir),
+            child: Text(conGenero(Textos.seguirConcentrado, c.partida.genero)),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (que) {
+      case _Eleccion.pausar:
+        await c.pausar();
+      case _Eleccion.suspender:
+        await confirmarTerminar(context, c);
+      case _Eleccion.seguir || null:
+        break;
+    }
   }
 
   @override
@@ -186,7 +227,9 @@ class _Resultado extends StatelessWidget {
             )
           else
             Text(
-              r.estado == EstadoSesion.cancelada
+              r.sinPremio
+                  ? Textos.suspendidaTexto
+                  : r.estado == EstadoSesion.cancelada
                   ? Textos.canceladaTexto
                   : Textos.sinRecompensaTexto,
               textAlign: TextAlign.center,

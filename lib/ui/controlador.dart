@@ -24,6 +24,7 @@ class ResultadoSesion {
     required this.recompensas,
     required this.misionesCompletas,
     required this.historiasNuevas,
+    this.sinPremio = false,
     this.aventurasCompletas = const [],
   });
 
@@ -31,6 +32,9 @@ class ResultadoSesion {
   final List<Otorgamiento> recompensas;
   final List<Mision> misionesCompletas;
   final int historiasNuevas;
+
+  /// Se suspendió en modo profundo.
+  final bool sinPremio;
 
   /// Aventuras que se completaron con esta sesión (para mostrar el festejo).
   final List<Aventura> aventurasCompletas;
@@ -175,6 +179,7 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
     }
     resultado = ResultadoSesion(
       estado: estado,
+      sinPremio: s.sinPremio,
       recompensas: nuevas,
       misionesCompletas: completas,
       aventurasCompletas: [
