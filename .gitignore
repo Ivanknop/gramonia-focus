@@ -1,0 +1,21 @@
+.dart_tool/
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+android/.gradle/
+android/local.properties
+*.iml
+.idea/
+*.jks
+*.keystore
+android/key.properties
+# Copia de la clave de debug (la restaura .devcontainer/post-create.sh)
+.devcontainer/android-keys/
+# docs/ va a git (el diseño del juego tiene que tener copia), menos la
+# salida de keytool, que puede tener contraseñas.
+docs/keys
+arte/
+# Enlaces a las skills del canon (los crea canon/tool/enlazar-skills.sh).
+# En Windows, los symlinks commiteados se rompen al clonar.
+.claude/skills/
