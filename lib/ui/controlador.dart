@@ -4,16 +4,19 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../data/apps_conocidas.dart';
 import '../data/aventuras.dart';
 import '../data/focus_datos.dart';
 import '../logica/aventura.dart';
 import '../logica/bloqueo.dart';
+import '../logica/clasificacion.dart';
 import '../logica/game_save.dart';
 import '../logica/genero.dart';
 import '../logica/inventario.dart';
 import '../logica/motor_aventuras.dart';
 import '../logica/sesion.dart';
 import '../servicios/almacen.dart';
+import '../servicios/musica.dart';
 import '../servicios/plan_nativo.dart';
 import '../servicios/plataforma.dart';
 
@@ -33,7 +36,7 @@ class ResultadoSesion {
   final List<Mision> misionesCompletas;
   final int historiasNuevas;
 
-  /// Se suspendió en modo profundo.
+  /// Se terminó antes: no da premio.
   final bool sinPremio;
 
   /// Aventuras que se completaron con esta sesión (para mostrar el festejo).
@@ -46,14 +49,17 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   Controlador({
     required this.almacen,
     required this.plataforma,
+    Musica? musica,
     MotorAventuras? motor,
     int Function()? reloj,
     this.debug = kDebugMode,
   }) : motor = motor ?? motorAventuras,
+       musica = musica ?? MusicaFalsa(),
        _reloj = reloj ?? (() => DateTime.now().millisecondsSinceEpoch);
 
   final Almacen almacen;
   final Plataforma plataforma;
+  final Musica musica;
   final MotorAventuras motor;
   final int Function() _reloj;
 
@@ -69,8 +75,16 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   /// La última app que se intentó abrir mientras descansaba.
   AppBloqueada? appBloqueada;
 
+  /// Si se está mostrando la portada. La app abre siempre ahí, salvo que se
+  /// vuelva desde un aviso.
+  bool enPortada = true;
+
+  /// Si Gramonia está a la vista (para la música).
+  var _aLaVista = true;
+
   Timer? _tic;
   StreamSubscription<AppBloqueada>? _sub;
+  StreamSubscription<void>? _subAvisos;
 
   /// La escritura anterior, para guardar de a una y en orden.
   Future<void>? _escribiendo;
@@ -92,24 +106,47 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
     );
     _sub = plataforma.appsBloqueadas.listen(_alBloquear);
     final pendiente = await plataforma.appBloqueadaPendiente();
-    if (pendiente != null) appBloqueada = pendiente;
+    if (pendiente != null) {
+      appBloqueada = pendiente;
+      enPortada = false;
+    }
+    _subAvisos = plataforma.avisosTocados.listen((_) => entrar());
+    if (await plataforma.abiertaPorAviso()) enPortada = false;
     await refrescarPermisos();
     await _revisar(guardarSiempre: true);
+    unawaited(_ajustarMusica());
+    unawaited(clasificarApps());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      refrescarPermisos();
-      _revisar();
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _aLaVista = true;
+        refrescarPermisos();
+        _revisar();
+        clasificarApps();
+      case AppLifecycleState.hidden ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.detached:
+        _aLaVista = false;
+      case AppLifecycleState.inactive:
+        // Por ejemplo, al bajar las notificaciones: sigue a la vista.
+        return;
     }
+    _ajustarMusica();
   }
+
+  var _cerrado = false;
 
   @override
   void dispose() {
+    _cerrado = true;
     WidgetsBinding.instance.removeObserver(this);
     _tic?.cancel();
     _sub?.cancel();
+    _subAvisos?.cancel();
+    musica.cerrar();
     super.dispose();
   }
 
@@ -120,7 +157,82 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
 
   void _alBloquear(AppBloqueada a) {
     appBloqueada = a;
+    entrar();
+  }
+
+  // ── Portada, cuento y música ───────────────────────────────────────────
+
+  /// De la portada a la app.
+  void entrar() {
+    enPortada = false;
     notifyListeners();
+  }
+
+  /// A la portada. No corta la sesión.
+  void irAPortada() {
+    enPortada = true;
+    notifyListeners();
+  }
+
+  /// El cuento del principio, si todavía no se mostró.
+  (Aventura, Historia)? get cuentoPendiente =>
+      partida.primerCuentoVisto ? null : motor.primerCuento;
+
+  Future<void> cuentoVisto() {
+    final h = motor.primerCuento?.$2.id;
+    return _cambiar(
+      partida.copyWith(
+        primerCuentoVisto: true,
+        historiasLeidas: {...partida.historiasLeidas, ?h},
+      ),
+    );
+  }
+
+  Future<void> cambiarMusica(bool si) async {
+    final guardado = _cambiar(partida.copyWith(musica: si));
+    await _ajustarMusica();
+    await guardado;
+  }
+
+  bool get _quiereMusica => cargada && partida.musica && _aLaVista;
+  var _suena = false;
+
+  Future<void> _ajustarMusica() async {
+    if (!_quiereMusica) {
+      _suena = false;
+      return musica.callar();
+    }
+    if (_suena) return;
+    // Si ya suena otra app, la de Gramonia espera a la próxima vez.
+    if (await plataforma.hayOtraMusica()) return;
+    if (!_quiereMusica || _suena) return;
+    _suena = true;
+    await musica.sonar();
+  }
+
+  /// En qué grupo va una app, según la clasificación automática.
+  GrupoApp grupoDe(AppInstalada a) => clasificador.grupo(
+    paquete: a.paquete,
+    nombre: a.nombre,
+    categoria: a.categoria,
+    navegador: a.navegador,
+  );
+
+  /// Pone al día la lista de permitidas (también por las apps nuevas).
+  Future<void> clasificarApps([List<AppInstalada>? instaladas]) async {
+    if (!cargada) return;
+    final List<AppInstalada> apps;
+    try {
+      apps = instaladas ?? await plataforma.apps(iconos: false);
+    } catch (_) {
+      return; // Fuera de Android no hay apps que mirar.
+    }
+    if (_cerrado) return;
+    final antes = partida.bloqueo;
+    final b = antes.conAutomaticas({
+      for (final a in apps) a.paquete: grupoDe(a),
+    });
+    if (!identical(b, antes)) await cambiarBloqueo(b);
   }
 
   void avisoBloqueoVisto() {
@@ -239,9 +351,6 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
     ),
   );
 
-  Future<void> elegirModo(ModoFocus modo) =>
-      _cambiar(partida.copyWith(focus: partida.focus.copyWith(modo: modo)));
-
   Future<void> elegirDescanso(String id) =>
       _cambiar(partida.copyWith(focus: partida.focus.copyWith(descansoId: id)));
 
@@ -256,11 +365,9 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
     partida.copyWith(historiasLeidas: {...partida.historiasLeidas, ...ids}),
   );
 
-  /// Por qué no se puede empezar en modo profundo (null: se puede).
-  bool get faltaPermiso =>
-      partida.focus.modo == ModoFocus.profundo && !permisos.puedeBloquear;
-  bool get faltanApps =>
-      partida.focus.modo == ModoFocus.profundo && !partida.bloqueo.tieneAlgo;
+  /// Por qué todavía no se puede empezar.
+  bool get faltaPermiso => !permisos.puedeBloquear;
+  bool get faltanApps => !partida.bloqueo.tieneAlgo;
   bool get puedeEmpezar => sesion == null && !faltaPermiso && !faltanApps;
 
   // ── Sesión ─────────────────────────────────────────────────────────────
@@ -278,7 +385,6 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
       misionId: p?.$2.id,
       minimoParaContarMs: minutosParaContar * 60 * 1000,
       config: ConfigSesion.minutos(
-        modo: f.modo,
         minutos: f.minutos,
         porcentajePausa: porcentajePausaMaxima,
         descansoCadaMinutos: d.cadaMinutos,

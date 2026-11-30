@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/textos.dart';
-import '../data/version.dart';
 import '../logica/genero.dart';
 import '../logica/sesion.dart';
 import '../servicios/plataforma.dart';
@@ -107,6 +106,8 @@ class _PrincipalState extends State<Principal> {
           ].join('\n\n'),
           textAlign: TextAlign.center,
         ),
+        actionsAlignment: MainAxisAlignment.center,
+        actionsOverflowAlignment: OverflowBarAlignment.center,
         actionsOverflowButtonSpacing: 8,
         actions: [
           TextButton(
@@ -210,11 +211,16 @@ class _Resultado extends StatelessWidget {
     };
     return AlertDialog(
       icon: const Dibujo(
-        'assets/personajes/caperucita_animada.webp',
+        'assets/personajes/magali.webp',
         size: 96,
         icono: Icons.face,
       ),
-      title: Text(titulo, style: tema.textTheme.headlineSmall),
+      title: Text(
+        titulo,
+        textAlign: TextAlign.center,
+        style: tema.textTheme.headlineSmall,
+      ),
+      actionsAlignment: MainAxisAlignment.center,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -274,7 +280,7 @@ class _Resultado extends StatelessWidget {
   }
 }
 
-/// La primera vez: Sofía se presenta y pregunta cómo hablarte.
+/// La primera vez: Magalí se presenta y pregunta cómo hablarte.
 class Bienvenida extends StatelessWidget {
   const Bienvenida({super.key, required this.c});
 
@@ -299,7 +305,7 @@ class Bienvenida extends StatelessWidget {
             const SizedBox(height: 16),
             const Center(
               child: Dibujo(
-                'assets/personajes/caperucita_animada.webp',
+                'assets/personajes/magali.webp',
                 size: 180,
                 icono: Icons.face,
               ),
@@ -321,18 +327,6 @@ class Bienvenida extends StatelessWidget {
                   child: Text(texto),
                 ),
               ),
-            const SizedBox(height: 12),
-            Text(
-              Textos.basadoEn,
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodySmall,
-            ),
-            Text(
-              Textos.versionLabel(appVersion),
-              key: const ValueKey('version'),
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodySmall,
-            ),
           ],
         ),
       ),

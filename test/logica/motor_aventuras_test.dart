@@ -65,10 +65,11 @@ Sesion sesion(String id, int minutos, {String? mision, int? cortarEn}) {
     creada: t0,
     aventuraId: 'a',
     misionId: mision,
-    config: ConfigSesion.minutos(
+    // Normal (de una partida vieja): terminar antes da lo hecho.
+    config: ConfigSesion(
       modo: ModoFocus.normal,
-      minutos: minutos,
-      porcentajePausa: 10,
+      focoMs: minutos * min,
+      pausaMaxMs: minutos * min ~/ 10,
     ),
   ).iniciar(t0);
   if (cortarEn != null) s = s.terminar(t0 + cortarEn * min);
@@ -296,11 +297,7 @@ void main() {
       creada: t0,
       aventuraId: 'p',
       misionId: 'mh',
-      config: ConfigSesion.minutos(
-        modo: ModoFocus.normal,
-        minutos: minutos,
-        porcentajePausa: 10,
-      ),
+      config: ConfigSesion.minutos(minutos: minutos, porcentajePausa: 10),
     ).iniciar(t0);
     // 25 min = 5 bloques = 500 huevos.
     expect(
@@ -319,6 +316,10 @@ void main() {
     );
     expect(inv.cantidad('v'), 49);
     expect(m.minutosTotales(a), 100);
+  });
+
+  test('el primer cuento es la primera historia que se abre al empezar', () {
+    expect(motor.primerCuento!.$2.id, 'h0');
   });
 
   test('miles', () {

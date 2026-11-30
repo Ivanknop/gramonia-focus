@@ -7,6 +7,7 @@ Mientras un dibujo no esté, la app muestra un ícono en su lugar (no se rompe n
 | Archivo | Prompt |
 | --- | --- |
 | `objetos/torta_gigante.webp` | La torta gigante terminada: muchos pisos, decorada con caracolas de colores y flores, llena de velitas encendidas. Es el premio final del festejo. |
+| `personajes/caperucita_triste.webp` | Magalí triste, con los ojos llorosos y los hombros caídos, mismo estilo que la imagen adjunta, fondo blanco liso, sin texto. Va en la pregunta "¿Ya te vas?". Adjuntar `magali.webp`, para que sea la misma nena. (El pedido original decía "capa caída", pero Magalí no lleva capa.) |
 
 **Provisorios** (sacados de gramonia-steps; cambiarlos si querés uno propio):
 
@@ -37,7 +38,8 @@ Mejor **fondo blanco liso** que "fondo transparente": Gemini no hace transparenc
 ## Ya están
 
 - **Objetos:** huevos, semillas, néctar, caracolas, leche, chocolate, pisos de la torta, velas.
-- **Personajes del canon:** Sofía, Hada Madrina, Rocanón, dragones, hormigas, Caperucitas.
+- **Magalí** (la protagonista): `magali.webp`.
+- **Personajes del canon:** Caperucitas, Hada Madrina, Rocanón, dragones, hormigas.
 - **Personajes nuevos** (también sumados a `canon/assets/personajes/`): Vaca y Toro, Mono, Hadas, SirenaHadas, Animales, Lobo del Desierto, Lobos del Río y de la Laguna, Anita, Ancianos.
 - **Ícono de la app** (`assets/icon/icon.png`, 1024 × 1024): armado con `rocanon.webp` y la torta de pisos (`arte/objetos/pisos_torta.jpeg`) sobre el celeste `#60AFE1`. Para regenerarlo: `dart run flutter_launcher_icons`. Si después hay un dibujo propio del Rocanón con la torta, reemplazar ese archivo.
 - **Ícono de las notificaciones** (`android/app/src/main/res/drawable-*/ic_notificacion.png`): la silueta blanca del Rocanón.

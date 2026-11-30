@@ -81,6 +81,17 @@ class Dibujo extends StatelessWidget {
   }
 }
 
+/// Título de una barra de arriba: si es largo, se achica (no se corta).
+class TituloBarra extends StatelessWidget {
+  const TituloBarra(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(texto));
+}
+
 /// Barra de progreso con bordes redondeados.
 class Progreso extends StatelessWidget {
   const Progreso(this.valor, {super.key, this.alto = 10});
@@ -94,3 +105,52 @@ class Progreso extends StatelessWidget {
     child: LinearProgressIndicator(value: valor.clamp(0, 1), minHeight: alto),
   );
 }
+
+/// Una pregunta con todo centrado: el botón grande sigue, el chico no.
+/// Devuelve true si se eligió el botón chico.
+Future<bool> preguntar(
+  BuildContext context, {
+  required String titulo,
+  required String texto,
+  required String grande,
+  required String chico,
+  required String clave,
+  Widget? dibujo,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(titulo, textAlign: TextAlign.center),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (dibujo != null) Center(child: dibujo),
+            const SizedBox(height: 8),
+            Text(texto, textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            FilledButton(
+              key: ValueKey('$clave-seguir'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(grande, textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton(
+                key: ValueKey('$clave-terminar'),
+                style: TextButton.styleFrom(
+                  textStyle: Theme.of(context).textTheme.bodySmall,
+                ),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(chico),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ) ??
+    false;

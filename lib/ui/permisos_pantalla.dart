@@ -4,7 +4,7 @@ import '../data/textos.dart';
 import '../servicios/plataforma.dart';
 import 'controlador.dart';
 
-/// Guía paso a paso para dar los permisos del modo profundo. Cada paso dice
+/// Guía paso a paso para dar los permisos de Focus. Cada paso dice
 /// para qué sirve el permiso, si ya está y cómo darlo. Al volver de los
 /// Ajustes, se revisa solo.
 class PermisosPantalla extends StatelessWidget {
@@ -23,7 +23,7 @@ class PermisosPantalla extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(Textos.permisosIntro),
+              const Text(Textos.permisosIntro, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               _Paso(
                 key: const ValueKey('permiso-uso'),
@@ -110,27 +110,26 @@ class _Paso extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(titulo, style: tema.textTheme.titleMedium),
-                ),
-                Chip(
-                  avatar: Icon(
-                    listo ? Icons.check_circle : Icons.radio_button_unchecked,
-                  ),
-                  label: Text(
-                    listo ? Textos.permisoListo : Textos.permisoFalta,
-                  ),
-                ),
-              ],
+            Text(
+              titulo,
+              textAlign: TextAlign.center,
+              style: tema.textTheme.titleMedium,
             ),
-            Text(para),
+            Center(
+              child: Chip(
+                avatar: Icon(
+                  listo ? Icons.check_circle : Icons.radio_button_unchecked,
+                ),
+                label: Text(listo ? Textos.permisoListo : Textos.permisoFalta),
+              ),
+            ),
+            Text(para, textAlign: TextAlign.center),
             if (!listo) ...[
               const SizedBox(height: 8),
-              for (final (i, paso) in pasos.indexed) Text('${i + 1}. $paso'),
+              for (final (i, paso) in pasos.indexed)
+                Text('${i + 1}. $paso', textAlign: TextAlign.center),
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: abrir,
@@ -155,12 +154,15 @@ class _Restringido extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: const Text(Textos.permisoRestringidoTitulo),
+      title: const Text(
+        Textos.permisoRestringidoTitulo,
+        textAlign: TextAlign.center,
+      ),
       childrenPadding: const EdgeInsets.only(bottom: 8),
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      expandedCrossAxisAlignment: CrossAxisAlignment.center,
       children: [
         for (final (i, paso) in Textos.permisoRestringidoPasos.indexed)
-          Text(i == 0 ? paso : '$i. $paso'),
+          Text(i == 0 ? paso : '$i. $paso', textAlign: TextAlign.center),
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: onAbrir,

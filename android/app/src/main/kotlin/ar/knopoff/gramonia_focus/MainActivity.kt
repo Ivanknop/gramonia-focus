@@ -7,8 +7,10 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -30,16 +32,23 @@ import kotlin.concurrent.thread
 class MainActivity : FlutterActivity() {
     companion object {
         const val EXTRA_APP_BLOQUEADA = "appBloqueada"
+        const val EXTRA_AVISO = "aviso"
         private const val CANAL = "gramonia/focus"
         private const val PEDIDO_NOTIFICACIONES = 7
     }
 
     private var canal: MethodChannel? = null
     private var bloqueadaPendiente: String? = null
+    private var porAviso = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        bloqueadaPendiente = intent?.getStringExtra(EXTRA_APP_BLOQUEADA)
+        // Desde "recientes", Android repite el intent viejo: no cuenta.
+        val repetido = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (!repetido) {
+            bloqueadaPendiente = intent?.getStringExtra(EXTRA_APP_BLOQUEADA)
+            porAviso = intent?.getBooleanExtra(EXTRA_AVISO, false) ?: false
+        }
         val c = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL)
         canal = c
         c.setMethodCallHandler { call, result ->
@@ -49,7 +58,7 @@ class MainActivity : FlutterActivity() {
                     abrirPermiso(call.argument<String>("cual") ?: "")
                     result.success(null)
                 }
-                "apps" -> listarApps { result.success(it) }
+                "apps" -> listarApps(call.argument<Boolean>("iconos") ?: true) { result.success(it) }
                 "aplicarPlan" -> {
                     val json = call.argument<String>("plan") ?: "{}"
                     Plan.guardar(this, json)
@@ -62,6 +71,13 @@ class MainActivity : FlutterActivity() {
                     result.success(bloqueadaPendiente?.let { info(it) })
                     bloqueadaPendiente = null
                 }
+                "abiertaPorAviso" -> {
+                    result.success(porAviso)
+                    porAviso = false
+                }
+                "hayOtraMusica" -> result.success(
+                    (getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive,
+                )
                 else -> result.notImplemented()
             }
         }
@@ -69,6 +85,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_AVISO, false)) canal?.invokeMethod("avisoTocado", null)
         val paquete = intent.getStringExtra(EXTRA_APP_BLOQUEADA) ?: return
         canal?.invokeMethod("appBloqueada", info(paquete))
     }
@@ -145,11 +162,12 @@ class MainActivity : FlutterActivity() {
 
     // ── Apps instaladas ─────────────────────────────────────────────────
 
-    private fun listarApps(listo: (List<Map<String, Any>>) -> Unit) {
+    private fun listarApps(iconos: Boolean, listo: (List<Map<String, Any?>>) -> Unit) {
         val ctx = applicationContext
         thread {
             val pm = ctx.packageManager
             val libres = Bloqueo.siempreLibres(ctx)
+            val navegadores = Bloqueo.navegadores(ctx)
             val apps = Bloqueo.lanzables(ctx)
                 .filter { it != ctx.packageName }
                 .mapNotNull { paquete ->
@@ -158,7 +176,9 @@ class MainActivity : FlutterActivity() {
                         mapOf(
                             "paquete" to paquete,
                             "nombre" to pm.getApplicationLabel(ai).toString(),
-                            "icono" to icono(pm.getApplicationIcon(ai)),
+                            "icono" to if (iconos) icono(pm.getApplicationIcon(ai)) else null,
+                            "categoria" to categoria(ai),
+                            "navegador" to (paquete in navegadores),
                             "libre" to (paquete in libres),
                         )
                     } catch (_: Exception) { null }
@@ -166,6 +186,25 @@ class MainActivity : FlutterActivity() {
                 .sortedBy { (it["nombre"] as String).lowercase() }
             Handler(Looper.getMainLooper()).post { listo(apps) }
         }
+    }
+
+    /** La categoría que trae la app (Android 8 o más), con los nombres de Dart. */
+    private fun categoria(ai: ApplicationInfo): String? {
+        if (Build.VERSION.SDK_INT >= 26) {
+            when (ai.category) {
+                ApplicationInfo.CATEGORY_GAME -> return "juego"
+                ApplicationInfo.CATEGORY_AUDIO -> return "audio"
+                ApplicationInfo.CATEGORY_VIDEO -> return "video"
+                ApplicationInfo.CATEGORY_IMAGE -> return "imagen"
+                ApplicationInfo.CATEGORY_SOCIAL -> return "social"
+                ApplicationInfo.CATEGORY_NEWS -> return "noticias"
+                ApplicationInfo.CATEGORY_MAPS -> return "mapas"
+                ApplicationInfo.CATEGORY_PRODUCTIVITY -> return "productividad"
+                ApplicationInfo.CATEGORY_ACCESSIBILITY -> return "accesibilidad"
+            }
+        }
+        @Suppress("DEPRECATION") // Juegos viejos, sin categoría.
+        return if ((ai.flags and ApplicationInfo.FLAG_IS_GAME) != 0) "juego" else null
     }
 
     private fun icono(d: android.graphics.drawable.Drawable): ByteArray {

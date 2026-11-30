@@ -77,12 +77,16 @@ class Historia {
     required this.titulo,
     required this.desbloqueo,
     required this.lineas,
+    this.imagen,
   });
 
   final String id;
   final String titulo;
   final Desbloqueo desbloqueo;
   final List<Linea> lineas;
+
+  /// Ilustración en `assets/fondos/`, arriba del cuento. Opcional.
+  final String? imagen;
 }
 
 /// Un objetivo de la aventura: juntar [necesarios] de un [objetoId].

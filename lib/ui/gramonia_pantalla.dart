@@ -52,30 +52,29 @@ class GramoniaPantalla extends StatelessWidget {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Dibujo(
-                            a.imagen,
-                            size: 72,
-                            apagado:
-                                c.motor.estado(a, inv) ==
-                                EstadoAventura.noIniciada,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  a.nombre,
-                                  style: tema.textTheme.titleMedium,
-                                ),
-                                Text(textoEstado(c.motor.estado(a, inv))),
-                                const SizedBox(height: 6),
-                                Progreso(c.motor.progreso(a, inv)),
-                              ],
+                          Center(
+                            child: Dibujo(
+                              a.imagen,
+                              size: 96,
+                              apagado:
+                                  c.motor.estado(a, inv) ==
+                                  EstadoAventura.noIniciada,
                             ),
                           ),
+                          Text(
+                            a.nombre,
+                            textAlign: TextAlign.center,
+                            style: tema.textTheme.titleMedium,
+                          ),
+                          Text(
+                            textoEstado(c.motor.estado(a, inv)),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 6),
+                          Progreso(c.motor.progreso(a, inv)),
                         ],
                       ),
                     ),
@@ -100,7 +99,7 @@ class AventuraPantalla extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(a.nombre)),
+      appBar: AppBar(title: TituloBarra(a.nombre)),
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
@@ -137,7 +136,11 @@ class AventuraPantalla extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 16),
-              Text(Textos.misionesTitulo, style: tema.textTheme.titleLarge),
+              Text(
+                Textos.misionesTitulo,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleLarge,
+              ),
               for (final m in misiones)
                 _Mision(
                   c: c,
@@ -149,9 +152,14 @@ class AventuraPantalla extends StatelessWidget {
                       estado == EstadoAventura.enProgreso,
                 ),
               const SizedBox(height: 16),
-              Text(Textos.personajesTitulo, style: tema.textTheme.titleLarge),
+              Text(
+                Textos.personajesTitulo,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleLarge,
+              ),
               const SizedBox(height: 8),
               Wrap(
+                alignment: WrapAlignment.center,
                 spacing: 12,
                 runSpacing: 12,
                 children: [
@@ -207,50 +215,50 @@ class _Mision extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Dibujo(
-                  o?.imagen,
-                  size: 48,
-                  apagado: hecho == 0,
-                  icono: Icons.cake_outlined,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (m.esFinal)
-                        Text(
-                          Textos.objetivoFinal,
-                          style: tema.textTheme.labelMedium,
-                        ),
-                      Text(m.titulo, style: tema.textTheme.titleMedium),
-                      Text(m.descripcion),
-                    ],
-                  ),
-                ),
-                if (completa) const Icon(Icons.check_circle),
-              ],
+            Center(
+              child: Dibujo(
+                o?.imagen,
+                size: 64,
+                apagado: hecho == 0,
+                icono: Icons.cake_outlined,
+              ),
             ),
+            if (m.esFinal)
+              Text(
+                Textos.objetivoFinal,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.labelMedium,
+              ),
+            Text(
+              m.titulo,
+              textAlign: TextAlign.center,
+              style: tema.textTheme.titleMedium,
+            ),
+            Text(m.descripcion, textAlign: TextAlign.center),
+            if (completa) const Center(child: Icon(Icons.check_circle)),
             const SizedBox(height: 8),
             Progreso(hecho / m.necesarios),
             Text(
               '${Textos.progresoMision(hecho, m.necesarios)} ${o?.nombrePlural ?? ''}',
+              textAlign: TextAlign.center,
               style: tema.textTheme.bodySmall,
             ),
             if (m.referencia != null)
               Text(
                 Textos.enElCuento(m.referencia!),
+                textAlign: TextAlign.center,
                 style: tema.textTheme.bodySmall,
               ),
             if (!abierta)
-              Text(Textos.misionBloqueada, style: tema.textTheme.bodySmall),
+              Text(
+                Textos.misionBloqueada,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.bodySmall,
+              ),
             if (jugable && abierta && !completa)
-              Align(
-                alignment: Alignment.centerRight,
+              Center(
                 child: elegida
                     ? const Chip(
                         avatar: Icon(Icons.check),

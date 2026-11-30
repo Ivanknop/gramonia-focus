@@ -12,7 +12,8 @@
 /// Las horas son milisegundos desde 1970 (`DateTime.millisecondsSinceEpoch`).
 library;
 
-/// Concentración normal (solo temporizador) o profunda (con bloqueo).
+/// Hasta la 0.1.1 había dos modos. Ahora toda sesión nueva es profunda (con
+/// bloqueo); [normal] queda solo para leer partidas viejas.
 enum ModoFocus { normal, profundo }
 
 /// Estados de una sesión.
@@ -79,7 +80,7 @@ class Tramo {
 /// Lo que se elige antes de empezar.
 class ConfigSesion {
   const ConfigSesion({
-    required this.modo,
+    this.modo = ModoFocus.profundo,
     required this.focoMs,
     required this.pausaMaxMs,
     this.descansoCadaMs,
@@ -89,7 +90,6 @@ class ConfigSesion {
   /// Arma la configuración a partir de minutos y del porcentaje de pausa
   /// permitido (de `lib/data/focus_datos.dart`).
   factory ConfigSesion.minutos({
-    required ModoFocus modo,
     required int minutos,
     required int porcentajePausa,
     int? descansoCadaMinutos,
@@ -101,7 +101,6 @@ class ConfigSesion {
         descansoCadaMinutos > 0 &&
         descansoMinutos > 0;
     return ConfigSesion(
-      modo: modo,
       focoMs: foco,
       pausaMaxMs: foco * porcentajePausa ~/ 100,
       descansoCadaMs: conDescanso ? descansoCadaMinutos * _minuto : null,
@@ -334,10 +333,11 @@ class Sesion {
     ]);
   }
 
-  /// Si terminar ahora pierde lo juntado en esta sesión (solo en profundo).
+  /// Si terminar ahora pierde lo juntado en esta sesión. Siempre, salvo en
+  /// una sesión normal que quedó en curso de una versión vieja.
   bool get terminarPierdePremio => config.modo == ModoFocus.profundo;
 
-  /// Quien juega termina la sesión antes de tiempo. En profundo, se pierde el
+  /// Quien juega termina la sesión antes de tiempo. Se pierde el
   /// premio de esta sesión (nunca lo de las anteriores).
   Sesion terminar(int ahora) {
     if (!estado(ahora).enCurso) return this;

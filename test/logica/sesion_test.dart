@@ -12,13 +12,16 @@ Sesion nueva({
 }) => Sesion(
   id: 's1',
   creada: t0,
-  config: ConfigSesion.minutos(
-    modo: modo,
-    minutos: minutos,
-    porcentajePausa: 10,
-    descansoCadaMinutos: descansoCada,
-    descansoMinutos: descanso,
-  ),
+  config: ConfigSesion.fromJson({
+    ...ConfigSesion.minutos(
+      minutos: minutos,
+      porcentajePausa: 10,
+      descansoCadaMinutos: descansoCada,
+      descansoMinutos: descanso,
+    ).toJson(),
+    // Los modos solo se leen de partidas viejas.
+    'modo': modo.name,
+  }),
 );
 
 void main() {
@@ -150,6 +153,11 @@ void main() {
     expect(cortada.focoHecho(t0 + 99 * min), 12 * min);
     expect(cortada.bloqueos(t0 + 12 * min), isEmpty);
     expect(s.terminar(t0 + 20 * 1000).estado(t0 + min), EstadoSesion.cancelada);
+  });
+
+  test('toda sesión nueva es profunda', () {
+    final c = ConfigSesion.minutos(minutos: 25, porcentajePausa: 10);
+    expect(c.modo, ModoFocus.profundo);
   });
 
   test('terminar en profundo pierde el premio; en normal no', () {

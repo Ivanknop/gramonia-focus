@@ -55,7 +55,7 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
     final h = _festejo[_historia];
     final ultimaLinea = _lineas >= h.lineas.length;
     return Scaffold(
-      appBar: AppBar(title: Text(h.titulo)),
+      appBar: AppBar(title: TituloBarra(h.titulo)),
       body: GestureDetector(
         key: const ValueKey('festejo-tocar'),
         behavior: HitTestBehavior.opaque,
@@ -63,6 +63,7 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (h.imagen case final img?) IlustracionCuento(img),
             for (final l in h.lineas.take(_lineas))
               GloboLinea(linea: l, a: widget.a, c: widget.c),
             const SizedBox(height: 16),

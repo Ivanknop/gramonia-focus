@@ -36,7 +36,10 @@ class ColeccionPantalla extends StatelessWidget {
                       if (inv.total == 0)
                         const Padding(
                           padding: EdgeInsets.only(top: 12),
-                          child: Text(Textos.coleccionVacia),
+                          child: Text(
+                            Textos.coleccionVacia,
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                     ],
                   ),
@@ -46,34 +49,57 @@ class ColeccionPantalla extends StatelessWidget {
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverToBoxAdapter(
-                    child: Text(a.nombre, style: tema.textTheme.titleMedium),
+                    child: Text(
+                      a.nombre,
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.titleMedium,
+                    ),
                   ),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.all(16),
-                  sliver: SliverGrid.count(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.8,
-                    children: [
-                      for (final o in a.objetos)
-                        _Casilla(
-                          objeto: o,
-                          cantidad: inv.cantidad(o.id),
-                          onTap: () => _detalle(context, a, o),
-                        ),
-                      // El premio final: aparece al completar la aventura.
-                      if (a.premio case final p?)
-                        _Casilla(
-                          key: const ValueKey('premio'),
-                          objeto: p,
-                          cantidad: c.motor.fechaCompletada(a, inv) == null
-                              ? 0
-                              : 1,
-                          onTap: () => _detalle(context, a, p, premio: true),
-                        ),
-                    ],
+                  sliver: SliverToBoxAdapter(
+                    // Wrap y no grilla: la última fila también va centrada.
+                    child: LayoutBuilder(
+                      builder: (context, caja) {
+                        final ancho = (caja.maxWidth - 16) / 3 - 0.1;
+                        Widget casilla(Widget w) => SizedBox(
+                          width: ancho,
+                          height: ancho / 0.8,
+                          child: w,
+                        );
+                        return Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final o in a.objetos)
+                              casilla(
+                                _Casilla(
+                                  objeto: o,
+                                  cantidad: inv.cantidad(o.id),
+                                  onTap: () => _detalle(context, a, o),
+                                ),
+                              ),
+                            // El premio final: aparece al completar la
+                            // aventura.
+                            if (a.premio case final p?)
+                              casilla(
+                                _Casilla(
+                                  key: const ValueKey('premio'),
+                                  objeto: p,
+                                  cantidad:
+                                      c.motor.fechaCompletada(a, inv) == null
+                                      ? 0
+                                      : 1,
+                                  onTap: () =>
+                                      _detalle(context, a, p, premio: true),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ],
@@ -103,21 +129,26 @@ class ColeccionPantalla extends StatelessWidget {
           apagado: n == 0,
           icono: Icons.cake_outlined,
         ),
-        title: Text(o.nombrePlural),
+        title: Text(o.nombrePlural, textAlign: TextAlign.center),
+        actionsAlignment: MainAxisAlignment.center,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (premio) const Text(Textos.premioFinal),
+            if (premio)
+              const Text(Textos.premioFinal, textAlign: TextAlign.center),
             Text(o.descripcion, textAlign: TextAlign.center),
             const SizedBox(height: 8),
-            Text(n == 0 ? Textos.todaviaNo : Textos.tenes(n)),
+            Text(
+              n == 0 ? Textos.todaviaNo : Textos.tenes(n),
+              textAlign: TextAlign.center,
+            ),
             if (primera != null)
               Text(
                 Textos.conseguidoEl(
                   Textos.fecha(DateTime.fromMillisecondsSinceEpoch(primera)),
                 ),
+                textAlign: TextAlign.center,
               ),
-            Text(Textos.deLaAventura(a.nombre)),
           ],
         ),
         actions: [

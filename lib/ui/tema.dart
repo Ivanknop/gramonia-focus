@@ -40,6 +40,7 @@ ThemeData gameTheme() {
       style!.copyWith(fontFamily: textFont, fontWeight: w);
 
   return base.copyWith(
+    appBarTheme: base.appBarTheme.copyWith(centerTitle: true),
     textTheme: t.copyWith(
       displayLarge: title(t.displayLarge),
       displayMedium: title(t.displayMedium),

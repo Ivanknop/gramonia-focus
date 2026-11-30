@@ -48,14 +48,14 @@ class _Preparar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final f = c.partida.focus;
-    final profundo = f.modo == ModoFocus.profundo;
     final pausaMax = f.minutos * 60 * 1000 * porcentajePausaMaxima ~/ 100;
     final sugeridas = [if (c.debug) 1, ...duracionesSugeridas];
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Center(
+        _Arriba(
+          c: c,
           child: OutlinedText(
             Textos.focusTitulo,
             style: tema.textTheme.displaySmall!.copyWith(color: Colors.white),
@@ -132,58 +132,46 @@ class _Preparar extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Modo.
+        // Apps que descansan y permisos.
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(Textos.modoTitulo, style: tema.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              SegmentedButton<ModoFocus>(
-                segments: const [
-                  ButtonSegment(
-                    value: ModoFocus.normal,
-                    label: Text(Textos.modoNormal),
-                    icon: Icon(Icons.timer_outlined),
-                  ),
-                  ButtonSegment(
-                    value: ModoFocus.profundo,
-                    label: Text(Textos.modoProfundo),
-                    icon: Icon(Icons.do_not_disturb_on_outlined),
-                  ),
-                ],
-                selected: {f.modo},
-                onSelectionChanged: (s) => c.elegirModo(s.first),
+              Text(
+                Textos.appsPanelTitulo,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleMedium,
               ),
+              const SizedBox(height: 8),
+              const Text(Textos.focusAyuda, textAlign: TextAlign.center),
               const SizedBox(height: 8),
               Text(
-                profundo ? Textos.modoProfundoAyuda : Textos.modoNormalAyuda,
+                _resumenApps(c.partida.bloqueo),
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleSmall,
               ),
-              if (profundo) ...[
-                const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.apps),
-                  title: Text(_resumenApps(c.partida.bloqueo)),
-                  trailing: TextButton(
-                    onPressed: () => abrirApps(context, c),
-                    child: const Text(Textos.elegirApps),
+              Center(
+                child: TextButton.icon(
+                  key: const ValueKey('elegir-apps'),
+                  onPressed: () => abrirApps(context, c),
+                  icon: const Icon(Icons.apps),
+                  label: const Text(Textos.elegirApps),
+                ),
+              ),
+              if (c.faltaPermiso) ...[
+                Text(
+                  Textos.faltanPermisos,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: tema.colorScheme.error),
+                ),
+                Center(
+                  child: TextButton.icon(
+                    key: const ValueKey('ver-permisos'),
+                    onPressed: () => abrirPermisos(context, c),
+                    icon: const Icon(Icons.lock_open),
+                    label: const Text(Textos.verComo),
                   ),
                 ),
-                if (c.faltaPermiso)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.lock_open,
-                      color: tema.colorScheme.error,
-                    ),
-                    title: const Text(Textos.faltanPermisos),
-                    trailing: TextButton(
-                      key: const ValueKey('ver-permisos'),
-                      onPressed: () => abrirPermisos(context, c),
-                      child: const Text(Textos.verComo),
-                    ),
-                  ),
               ],
             ],
           ),
@@ -195,17 +183,21 @@ class _Preparar extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(Textos.descansosTitulo, style: tema.textTheme.titleMedium),
+              Text(
+                Textos.descansosTitulo,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleMedium,
+              ),
               for (final o in opcionesDescanso)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    f.descansoId == o.id
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Center(
+                    child: ChoiceChip(
+                      label: Text(Textos.descanso(o.id)),
+                      selected: f.descansoId == o.id,
+                      onSelected: (_) => c.elegirDescanso(o.id),
+                    ),
                   ),
-                  title: Text(Textos.descanso(o.id)),
-                  onTap: () => c.elegirDescanso(o.id),
                 ),
             ],
           ),
@@ -213,7 +205,14 @@ class _Preparar extends StatelessWidget {
         const SizedBox(height: 24),
         FilledButton.icon(
           key: const ValueKey('empezar'),
-          onPressed: c.puedeEmpezar ? c.empezar : null,
+          // Si falta algo, lleva a donde se resuelve.
+          onPressed: c.faltaPermiso
+              ? () => abrirPermisos(context, c)
+              : c.faltanApps
+              ? () => abrirApps(context, c)
+              : c.puedeEmpezar
+              ? c.empezar
+              : null,
           icon: const Icon(Icons.play_arrow),
           label: const Padding(
             padding: EdgeInsets.all(12),
@@ -266,34 +265,68 @@ class _QueJuntamos extends StatelessWidget {
     final o = a.objeto(m.objetoId);
     final inv = c.partida.inventario;
     return Panel(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Dibujo(o?.imagen, size: 56, icono: Icons.cake_outlined),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(Textos.queJuntamos, style: tema.textTheme.labelMedium),
-                Text(m.titulo, style: tema.textTheme.titleMedium),
-                Text(a.nombre, style: tema.textTheme.bodySmall),
-                const SizedBox(height: 4),
-                Progreso(c.motor.juntado(m, inv) / m.necesarios, alto: 6),
-                Text(
-                  Textos.progresoMision(c.motor.juntado(m, inv), m.necesarios),
-                  style: tema.textTheme.bodySmall,
-                ),
-              ],
-            ),
+          Text(
+            Textos.queJuntamos,
+            textAlign: TextAlign.center,
+            style: tema.textTheme.labelMedium,
           ),
-          TextButton(
-            onPressed: () => elegirMision(context, c),
-            child: const Text(Textos.cambiarMision),
+          const SizedBox(height: 4),
+          Center(
+            child: Dibujo(o?.imagen, size: 72, icono: Icons.cake_outlined),
+          ),
+          Text(
+            m.titulo,
+            textAlign: TextAlign.center,
+            style: tema.textTheme.titleMedium,
+          ),
+          Text(
+            a.nombre,
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Progreso(c.motor.juntado(m, inv) / m.necesarios, alto: 6),
+          Text(
+            Textos.progresoMision(c.motor.juntado(m, inv), m.necesarios),
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodySmall,
+          ),
+          Center(
+            child: TextButton(
+              onPressed: () => elegirMision(context, c),
+              child: const Text(Textos.cambiarMision),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+/// La casita para volver a la portada, con algo centrado al lado.
+class _Arriba extends StatelessWidget {
+  const _Arriba({required this.c, required this.child});
+
+  final Controlador c;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      IconButton(
+        key: const ValueKey('ir-a-portada'),
+        tooltip: Textos.irAPortada,
+        icon: const Icon(Icons.home_outlined),
+        onPressed: c.irAPortada,
+      ),
+      Expanded(child: Center(child: child)),
+      // Lo mismo que la casita, para que quede bien al medio.
+      const SizedBox(width: 48),
+    ],
+  );
 }
 
 /// Lista de misiones que se pueden elegir, de todas las aventuras.
@@ -350,7 +383,8 @@ class _EnCurso extends StatelessWidget {
     final t = c.ahora;
     final estado = s.estado(t);
     final foco = estado == EstadoSesion.activa;
-    final profundo = s.config.modo == ModoFocus.profundo;
+    // Una sesión vieja en modo normal no bloquea nada.
+    final bloquea = s.config.modo == ModoFocus.profundo;
     final hecho = s.focoHecho(t);
     final prox = s.proximoDescanso(t);
     final mision = c.motor.aventura(s.aventuraId)?.mision(s.misionId ?? '');
@@ -367,7 +401,8 @@ class _EnCurso extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Center(
+        _Arriba(
+          c: c,
           child: Chip(
             key: const ValueKey('estado'),
             label: Text(
@@ -399,9 +434,7 @@ class _EnCurso extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Dibujo(
-                      foco
-                          ? 'assets/personajes/caperucita_animada.webp'
-                          : 'assets/personajes/caperucita.webp',
+                      'assets/personajes/magali.webp',
                       size: 90,
                       icono: Icons.face,
                     ),
@@ -425,16 +458,31 @@ class _EnCurso extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _Dato(Textos.totalElegido, Textos.duracion(s.config.focoMs)),
-              _Dato(Textos.transcurrido, Textos.duracion(s.transcurrido(t))),
-              _Dato(Textos.restante, Textos.duracion(s.focoRestante(t))),
+              Expanded(
+                child: _Dato(
+                  Textos.totalElegido,
+                  Textos.duracion(s.config.focoMs),
+                ),
+              ),
+              Expanded(
+                child: _Dato(
+                  Textos.transcurrido,
+                  Textos.duracion(s.transcurrido(t)),
+                ),
+              ),
+              Expanded(
+                child: _Dato(
+                  Textos.restante,
+                  Textos.duracion(s.focoRestante(t)),
+                ),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 12),
         if (mision != null)
           Text(Textos.juntandoPara(mision.titulo), textAlign: TextAlign.center),
-        if (profundo && foco)
+        if (bloquea && foco)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Center(
@@ -526,30 +574,37 @@ class _EnCurso extends StatelessWidget {
   }
 }
 
-/// Pregunta antes de terminar. En profundo avisa que se pierde el premio.
+/// Las dos preguntas antes de terminar. El botón grande siempre es seguir.
 Future<void> confirmarTerminar(BuildContext context, Controlador c) async {
   final s = c.sesion;
-  if (s == null) return;
-  final pierde = s.terminarPierdePremio;
-  final si = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text(Textos.terminarTitulo),
-      content: Text(pierde ? Textos.suspenderTexto : Textos.terminarTexto),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text(Textos.terminarNo),
-        ),
-        FilledButton(
-          key: const ValueKey('terminar-si'),
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(pierde ? Textos.suspenderSi : Textos.terminarSi),
-        ),
-      ],
+  if (s == null || !s.estado(c.ahora).enCurso) return;
+  final quiere = await preguntar(
+    context,
+    clave: 'ya-te-vas',
+    dibujo: const Dibujo(
+      'assets/personajes/caperucita_triste.webp',
+      size: 200,
+      icono: Icons.sentiment_dissatisfied,
     ),
+    titulo: Textos.terminarTitulo,
+    texto: Textos.terminarTexto(Textos.duracion(s.focoRestante(c.ahora))),
+    grande: Textos.terminarSeguir,
+    chico: Textos.terminarQuiero,
   );
-  if (si == true) await c.terminar();
+  // Pudo completarse sola con la pregunta abierta.
+  final sigue = c.sesion?.estado(c.ahora).enCurso ?? false;
+  if (!quiere || !sigue || !context.mounted) return;
+  final si = await preguntar(
+    context,
+    clave: 'seguro',
+    titulo: Textos.seguroTitulo,
+    texto: s.terminarPierdePremio
+        ? Textos.seguroTexto
+        : Textos.seguroTextoNormal,
+    grande: Textos.seguroSeguir,
+    chico: Textos.terminarSi,
+  );
+  if (si) await c.terminar();
 }
 
 class _Dato extends StatelessWidget {
@@ -563,8 +618,16 @@ class _Dato extends StatelessWidget {
     final tema = Theme.of(context);
     return Column(
       children: [
-        Text(titulo, style: tema.textTheme.labelMedium),
-        Text(valor, style: tema.textTheme.titleMedium),
+        Text(
+          titulo,
+          textAlign: TextAlign.center,
+          style: tema.textTheme.labelMedium,
+        ),
+        Text(
+          valor,
+          textAlign: TextAlign.center,
+          style: tema.textTheme.titleMedium,
+        ),
       ],
     );
   }

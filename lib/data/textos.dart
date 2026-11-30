@@ -16,6 +16,15 @@ abstract final class Textos {
   static String versionLabel(String version) => 'v$version';
   static const basadoEn = 'Basado en los Cuentos de Gramonia';
 
+  // ── Portada ────────────────────────────────────────────────────────────
+  static const jugar = 'Jugar';
+  static const seguir = 'Seguir';
+  static String portadaEnCurso(String reloj) =>
+      'Hay una concentración en curso\n$reloj';
+  static const musica = 'Música';
+  static const musicaApagar = 'Apagar la música';
+  static const musicaPrender = 'Prender la música';
+
   // ── Pestañas ───────────────────────────────────────────────────────────
   static const tabFocus = 'Focus';
   static const tabGramonia = 'Gramonia';
@@ -26,7 +35,7 @@ abstract final class Textos {
   // ── Bienvenida (primera vez) ───────────────────────────────────────────
   static const bienvenidaTitulo = 'Gramonia Focus';
   static const bienvenidaTexto =
-      '¡Hola! Soy Sofía, una Caperucita aprendiz. '
+      '¡Hola! Soy Magalí, una niña que va a la escuela. '
       'En Gramonia hay mucho para hacer. '
       'Cada vez que te concentrás, yo junto cosas para nuestras aventuras. '
       '¿Cómo querés que te hable?';
@@ -36,18 +45,15 @@ abstract final class Textos {
 
   // ── Focus: antes de empezar ────────────────────────────────────────────
   static const focusTitulo = 'Focus';
+  static const irAPortada = 'Volver a la portada';
   static const cuantoTiempo = '¿Cuánto tiempo te vas a concentrar?';
   static const menosMinutos = 'Menos minutos';
   static const masMinutos = 'Más minutos';
   static const queJuntamos = '¿Qué juntamos?';
   static const nadaParaJuntar = 'Ya juntaste todo. ¡Gracias por tanta ayuda!';
   static const cambiarMision = 'Cambiar';
-  static const modoTitulo = 'Modo';
-  static const modoNormal = 'Normal';
-  static const modoProfundo = 'Profundo';
-  static const modoNormalAyuda =
-      'Cuenta el tiempo. Podés usar el celular como siempre.';
-  static const modoProfundoAyuda =
+  static const appsPanelTitulo = 'Las apps que descansan';
+  static const focusAyuda =
       'Cuenta el tiempo y hace descansar las apps que elijas. '
       'Los premios se juntan al llegar al final.';
   static const descansosTitulo = 'Descansos';
@@ -59,7 +65,7 @@ abstract final class Textos {
     _ => '$n apps van a descansar',
   };
   static const todasMenosPermitidas = 'Descansan todas, menos las permitidas';
-  static const faltanPermisos = 'Para el modo profundo faltan permisos.';
+  static const faltanPermisos = 'Para concentrarte faltan permisos.';
   static const verComo = 'Ver cómo';
   static const empezar = '¡A concentrarse!';
 
@@ -85,16 +91,22 @@ abstract final class Textos {
   static const sinDescansos =
       'Para descansar en el medio, elegí descansos antes de empezar.';
   static const terminar = 'Terminar sesión';
-  static const terminarTitulo = '¿Terminamos acá?';
-  static const terminarTexto =
-      'No pasa nada. Lo que ya te concentraste cuenta igual, '
-      'y podés empezar otra sesión cuando quieras.';
-  static const suspenderTexto =
-      'Si suspendés ahora, lo de esta sesión no se junta. '
-      'Lo que ya tenías sigue guardado.';
-  static const suspenderSi = 'Sí, suspender';
+
+  /// Las dos preguntas antes de terminar.
+  static const terminarTitulo = '¿Ya te vas?';
+  static String terminarTexto(String falta) =>
+      'Magalí está tan cerca… Faltan $falta. ¡Vos podés!';
+  static const terminarSeguir = 'Sigo con Magalí';
+  static const terminarQuiero = 'Quiero terminar';
+  static const seguroTitulo = '¿Seguro, seguro?';
+  static const seguroTexto =
+      'Lo de esta sesión no se junta. Lo que ya tenías sigue guardado.';
+
+  /// Una sesión de antes de la 0.2.0, en el modo normal que había.
+  static const seguroTextoNormal =
+      'Lo que ya te concentraste en esta sesión cuenta igual.';
+  static const seguroSeguir = 'Mejor sigo';
   static const terminarSi = 'Sí, terminar';
-  static const terminarNo = 'Seguir';
   static String juntandoPara(String mision) => 'Juntando para: $mision';
 
   // ── Focus: al terminar ─────────────────────────────────────────────────
@@ -108,9 +120,9 @@ abstract final class Textos {
       'Cuando quieras, probamos de nuevo.';
   static const sinRecompensaTexto =
       'Te concentraste un ratito. Para juntar algo hacen falta unos minutos más.';
-  static String juntaste(String cosas) => 'Sofía juntó $cosas.';
+  static String juntaste(String cosas) => 'Magalí juntó $cosas.';
   static String misionCompleta(String mision) => '¡Completaste "$mision"!';
-  static const historiaNueva = 'Hay una historia nueva para leer.';
+  static const historiaNueva = 'Hay una parte nueva del cuento para leer.';
   static const genial = '¡Genial!';
   static const verAventura = 'Ver la aventura';
   static const aventuraCompleta = '¡Completaste la aventura!';
@@ -127,7 +139,7 @@ abstract final class Textos {
   static String appBloqueadaTexto(String falta) =>
       'Vuelve cuando termine la concentración. Faltan $falta. '
       '¿Qué querés hacer?';
-  static const suspender = 'Suspender';
+  static const suspender = 'Terminar';
   static const seguirConcentrado =
       '{Sigo concentrado|Sigo concentrada|Sigo con la concentración}';
 
@@ -142,9 +154,9 @@ abstract final class Textos {
   static const notifPausaTexto = 'La concentración sigue sola.';
   static const notifCanal = 'Focus';
 
-  /// La notificación fija del modo profundo.
-  static const vigiaCanal = 'Modo profundo';
-  static const vigiaTitulo = 'Concentración profunda';
+  /// La notificación fija durante la concentración.
+  static const vigiaCanal = 'Concentración';
+  static const vigiaTitulo = 'Concentración activa';
   static const vigiaTexto = 'Gramonia cuida que las apps descansen.';
 
   // ── Elegir apps ────────────────────────────────────────────────────────
@@ -152,9 +164,16 @@ abstract final class Textos {
   static const appsModoElegidas = 'Descansan las que elijo';
   static const appsModoTodas = 'Descansan todas menos las permitidas';
   static const appsAyudaElegidas =
-      'Activá las apps que te distraen. Durante el modo profundo no se van a poder abrir.';
+      'Activá las apps que te distraen. Durante la concentración no se van a poder abrir.';
   static const appsAyudaTodas =
-      'Activá las apps que querés tener a mano. Todas las demás descansan.';
+      'Descansan todas menos las permitidas. '
+      'La lista ya viene armada: cambiá la que quieras.';
+  static const appsPermitidas = 'Permitidas';
+  static const appsSiNecesitas = 'Solo si las necesitás';
+  static const appsSiNecesitasAyuda =
+      'Mensajes y música. Descansan, pero las podés permitir. '
+      'La música que ya suena sigue sonando.';
+  static const appsDescansan = 'Descansan';
   static const appsBuscar = 'Buscar una app';
   static const appsSiempreLibre = 'Siempre disponible';
   static const appsCargando = 'Buscando las apps del celular…';
@@ -162,7 +181,7 @@ abstract final class Textos {
   static const appsSoloAndroid = 'Esto funciona en un celular Android.';
 
   // ── Permisos (guía paso a paso) ────────────────────────────────────────
-  static const permisosTitulo = 'Permisos del modo profundo';
+  static const permisosTitulo = 'Permisos';
   static const permisosIntro =
       'Para que las apps descansen de verdad, Gramonia necesita algunos permisos. '
       'Te explico para qué sirve cada uno. Mejor hacerlo con una persona grande.';
@@ -213,7 +232,7 @@ abstract final class Textos {
   static const permisoBateriaTitulo = '5. Batería sin restricciones';
   static const permisoBateriaPara =
       'Algunos celulares apagan las apps para ahorrar batería. '
-      'Así el modo profundo no se corta en medio de la concentración.';
+      'Así la concentración no se corta por la mitad.';
   static const permisoBateriaPasos = [
     'Tocá "Abrir ajustes" y elegí "Permitir".',
   ];
@@ -246,15 +265,20 @@ abstract final class Textos {
   static const todaviaNo = 'Todavía no lo conseguiste';
   static String conseguidoEl(String fecha) =>
       'Lo conseguiste por primera vez el $fecha';
-  static String deLaAventura(String aventura) => 'De la aventura: $aventura';
 
   // ── Historias ──────────────────────────────────────────────────────────
   static const historiasTitulo = 'Historias';
   static const historiasVacias =
-      'Las historias se descubren jugando las aventuras.';
+      'Los cuentos se descubren jugando las aventuras.';
   static const historiaNuevaMarca = 'Nueva';
   static const tocaParaSeguir = 'Tocá para seguir';
   static const fin = 'FIN';
+  static const continuara = 'Continuará...';
+  static String parte(int n) => 'Parte $n';
+  static String parteCerrada(String mision) =>
+      'Se abre al completar "$mision".';
+  static String partesAbiertas(int n, int total) =>
+      n == 1 ? '1 parte abierta de $total' : '$n partes abiertas de $total';
 
   // ── Perfil ─────────────────────────────────────────────────────────────
   static const perfilTitulo = 'Perfil';
@@ -269,12 +293,12 @@ abstract final class Textos {
   static const historialTitulo = 'Historial';
   static const historialVacio = 'Acá van a aparecer tus sesiones.';
   static const comoTeHablo = 'Cómo te hablamos';
-  static const permisosBoton = 'Permisos del modo profundo';
+  static const permisosBoton = 'Permisos';
   static const appsBoton = 'Apps que descansan';
   static const licencias = 'Licencias';
   static const creditos =
       'Basado en los Cuentos de Gramonia, de Iván y Regi. '
-      'Dibujos generados con Google Gemini.';
+      'Dibujos y música generados con Google Gemini.';
 
   static String estadoSesion(String nombre) => switch (nombre) {
     'completada' => 'Completa',
@@ -283,8 +307,8 @@ abstract final class Textos {
     _ => '',
   };
 
-  static String modo(String nombre) =>
-      nombre == 'profundo' ? modoProfundo : modoNormal;
+  /// Para las sesiones viejas del historial: antes había dos modos.
+  static const modoNormal = 'Modo normal';
 
   /// Texto de cada opción de descanso (ids de `focus_datos.dart`).
   static String descanso(String id) => switch (id) {
@@ -347,7 +371,7 @@ abstract final class Textos {
 // ════════════════════════════════════════════════════════════════════════
 // AVENTURA: LA TORTA DE CUMPLEAÑOS DEL ROCANÓN
 // Inspirada en "El cumpleaños más esperado", de Iván Knopoff. Es una
-// historia nueva: Sofía ayuda a cada grupo a juntar su parte de la torta.
+// historia nueva: Magalí ayuda a cada grupo a juntar su parte de la torta.
 // Ingredientes y cantidades, como en el cuento.
 // ════════════════════════════════════════════════════════════════════════
 
@@ -356,11 +380,11 @@ abstract final class TextosTorta {
   static const descripcion =
       'El Rocanón le da luz a todo Gramonia, pero nunca tuvo una torta de cumpleaños. '
       'Este año va a tener la más grande de todas. '
-      'Ayudá a Sofía a juntar los ingredientes.';
+      'Ayudá a Magalí a juntar los ingredientes.';
   static const cuento = 'El cumpleaños más esperado, de Iván Knopoff';
 
   // Personajes.
-  static const sofia = 'Sofía';
+  static const magali = 'Magalí';
   static const hadaMadrina = 'Hada Madrina';
   static const rocanon = 'Rocanón';
   static const anita = 'Anita';
@@ -426,7 +450,7 @@ abstract final class TextosTorta {
   // Misiones (título, descripción, referencia del cuento).
   static const mHuevos = (
     'Los huevos',
-    'Los dragones juntan los huevos. Sofía los ayuda a contar.',
+    'Los dragones juntan los huevos. Magalí los ayuda a contar.',
     'más de 18.000 huevos',
   );
   static const mHarina = (
@@ -485,146 +509,197 @@ abstract final class TextosTorta {
     ('hada_madrina', 'Tengo que contarles algo triste.'),
     (
       'hada_madrina',
-      'El Rocanón nos da luz a todos. Y nunca, nunca, tuvo una torta de cumpleaños.',
+      'El Rocanón nos da luz a todos, nos acompaña cada día... ¡Y nunca, nunca tuvo una torta de cumpleaños!',
     ),
-    ('narracion', 'Todos se quedaron callados. Qué tristeza.'),
+    ('narracion', 'Todos se quedaron callados. ¡Qué tristeza!'),
     (
-      'sofia',
-      '¿Nunca? ¿Ni una vela? ¡Entonces le hacemos una! La más grande de Gramonia.',
+      'magali',
+      '¿Nunca? ¿Ni una velita? ¡Entonces tenemos que hacerle una! ¡La más grande de Gramonia!',
     ),
     (
       'hada_madrina',
-      'Cada grupo va a traer una parte. Sofía, ¿vos ayudás a todos?',
+      '¡Me encanta la idea! Pero vamos a necesitar la ayuda de todos. Cada grupo va a traer una parte. Magalí, ¿vos nos ayudás?',
     ),
     (
-      'sofia',
-      '¡Sí! Y vos también, ¿no? Cada vez que te concentrás, yo junto ingredientes.',
+      'magali',
+      '¡Sí! ¡Vamos a necesitar muchísimos ingredientes! Y vos también podés ayudar: cada vez que te concentrás, yo junto un poquito más.',
     ),
-    ('sofia', '¡Shhh! Es una sorpresa.'),
+    ('magali', '¡Shhh! No puedo contar más. ¡Es una sorpresa!'),
   ];
 
   static const hHuevosTitulo = 'Dieciocho mil huevos';
   static const hHuevos = [
     (
       'dragones',
-      '¡Ya está! Más de dieciocho mil huevos. Los contamos dos veces.',
+      '¡Misión cumplida! ¡Dieciocho mil huevos! Los contamos dos veces para estar seguros.',
     ),
-    ('sofia', '¿Y por qué sale humito?'),
-    ('dragones', 'Porque nos equivocamos la primera vez. Y nos sorprendimos.'),
-    ('sofia', '¡Gracias! Los vamos a llevar con mucho cuidado.'),
+    ('magali', '¡Dieciocho mil! ¿Y por qué sale humito de la canasta?'),
+    (
+      'dragones',
+      'Bueno... la primera vez nos equivocamos contando. ¡Y nos sorprendimos bastante!',
+    ),
+    (
+      'magali',
+      '¡Jajaja! ¡Gracias, dragones! Los vamos a llevar con mucho cuidado.',
+    ),
   ];
 
   static const hHarinaTitulo = 'Dos mil kilos de semillas';
   static const hHarina = [
-    ('narracion', 'Las Caperucitas molieron y molieron. Ras, ras, ras.'),
-    ('sofia', 'Dos mil kilos de semillas. ¡Ahora es harina!'),
-    ('sofia', 'Tengo la caperuza lila toda blanca. Parezco un fantasmita.'),
-    ('sofia', '¡Gracias por la ayuda! Sin vos, todavía estaría moliendo.'),
+    (
+      'narracion',
+      'Las Caperucitas molieron y molieron. ¡Ras, ras, ras! ¡No pararon ni un segundo!',
+    ),
+    (
+      'magali',
+      '¡Dos mil kilos de semillas! ¡Ahora tenemos harina para una torta gigante!',
+    ),
+    ('magali', '¡Uy! Tengo el vestido todo blanco. ¡Parezco un fantasmita!'),
+    ('magali', '¡Gracias por la ayuda! Sin ustedes, todavía estaría moliendo.'),
   ];
 
   static const hNectarTitulo = 'Novecientos litros';
   static const hNectar = [
-    ('narracion', 'Las Hadas volaron de flor en flor y de fruta en fruta.'),
+    (
+      'narracion',
+      'Las Hadas volaron de flor en flor y de fruta en fruta, juntando el néctar más rico.',
+    ),
     (
       'hada_madrina',
-      'Novecientos litros de néctar de fruta silvestre. Ni una gota menos.',
+      '¡Novecientos litros de néctar de fruta silvestre! Ni una gota menos.',
     ),
-    ('sofia', '¿Puedo probar un poquito?'),
-    ('hada_madrina', 'Un poquito. ¡Ñam!'),
+    (
+      'magali',
+      '¿Puedo probar un poquito? ¡Es para asegurarme de que esté rico!',
+    ),
+    ('hada_madrina', '¡Un poquito nada más!'),
+    ('magali', '¡Ñam! ¡Está riquísimo!'),
   ];
 
   static const hCaracolasTitulo = 'Una torta con colores';
   static const hCaracolas = [
     (
       'narracion',
-      'Las SirenaHadas buscaron en la costa y en el fondo del mar.',
+      'Las SirenaHadas recorrieron la costa y se sumergieron hasta el fondo del mar en busca de los adornos más bonitos.',
     ),
     (
       'narracion',
-      'Trajeron caracolas rojas, verdes, celestes, lilas y de colores que no tienen nombre.',
+      'Encontraron caracolas rojas, verdes, celestes, lilas y de colores tan extraños que todavía nadie les puso nombre.',
     ),
-    ('sofia', 'Una torta sin colores no es una torta. ¡Ahora sí!'),
+    (
+      'magali',
+      '¡Qué maravilla! ¡Una torta sin colores no es una torta! ¡Va a quedar preciosa!',
+    ),
   ];
 
   static const hFloresTitulo = 'El baile de las flores';
   static const hFlores = [
-    ('narracion', 'Las Hormiguitas llegaron en fila, cada una con una flor.'),
-    ('narracion', 'Bailaron tres vueltas y un saltito.'),
-    ('sofia', 'En hormigués eso quiere decir "listo". ¡Gracias, Hormiguitas!'),
+    (
+      'narracion',
+      'Las Hormiguitas llegaron en una larga fila. ¡Cada una traía una flor!',
+    ),
+    ('narracion', 'Después bailaron tres vueltas y un saltito.'),
+    (
+      'magali',
+      '¡En hormigués eso quiere decir «misión cumplida»! ¡Gracias, Hormiguitas!',
+    ),
   ];
 
   static const hLecheTitulo = 'Casi mil litros';
   static const hLeche = [
-    ('narracion', 'Los Animales fueron al mercado del Reino Animal.'),
     (
       'narracion',
-      'Volvieron con tachos y tachos y tachos de leche. Casi mil litros.',
+      'Los Animales fueron hasta el mercado del Reino Animal y volvieron cargadísimos.',
     ),
-    ('sofia', '¡Glu, glu! Alcanza para la torta y para una chocolatada.'),
+    ('narracion', 'Traían tachos y más tachos de leche. ¡Casi mil litros!'),
+    (
+      'magali',
+      '¡Glu, glu! ¡Con esto alcanza para la torta y para preparar una chocolatada para todo Gramonia!',
+    ),
   ];
 
   static const hChocolateTitulo = 'El chocolate del Desierto';
   static const hChocolate = [
-    ('narracion', 'El Lobo del Desierto apareció entre la arena.'),
+    (
+      'narracion',
+      'Entre las dunas apareció el Lobo del Desierto. Traía un enorme cargamento de chocolate.',
+    ),
     ('lobo_desierto', 'Chocolate. Para el Rocanón.'),
-    ('sofia', '¡Gracias, Lobo! ¿Querés venir a la fiesta?'),
+    ('magali', '¡Muchas gracias, Lobo! ¿Te vas a quedar para la fiesta?'),
     ('lobo_desierto', 'Tal vez. Si hay torta.'),
+    ('magali', '¡Jajaja! ¡Te guardamos una porción!'),
   ];
 
   static const hRellenosTitulo = 'Ciento veintisiete sabores';
   static const hRellenos = [
-    ('narracion', 'Los Lobos del Río y de la Laguna prepararon los rellenos.'),
-    ('sofia', '¿Cuántos sabores son?'),
-    ('lobos_rio_laguna', 'Más de ciento veintisiete.'),
-    ('sofia', '¿Y cuál es el más rico?'),
-    ('lobos_rio_laguna', 'Todos.'),
+    (
+      'narracion',
+      'Los Lobos del Río y de la Laguna se pusieron manos a la obra para preparar los rellenos.',
+    ),
+    ('magali', '¿Cuántos sabores tenemos?'),
+    ('lobos_rio_laguna', '¡Más de ciento veintisiete!'),
+    ('magali', '¡¿Tantos?! ¿Y cuál es el más rico?'),
+    ('lobos_rio_laguna', '¡Todos!'),
+    ('magali', '¡Entonces vamos a tener que probarlos todos!'),
   ];
 
   static const hPisosTitulo = 'Manos a la masa';
   static const hPisos = [
-    ('narracion', 'Vaca y Toro se pusieron los gorros de cocineros.'),
+    (
+      'narracion',
+      '¡Llegó el gran día! Vaca y Toro se pusieron sus gorros de cocineros.',
+    ),
     ('vaca_toro', '¡A batir, a mezclar y a amasar!'),
     (
       'narracion',
-      'Mono y las personas amasaron y amasaron. Mono terminó con harina hasta en las orejas.',
+      'Mono y las personas amasaron sin parar. ¡Mono terminó con harina hasta en las orejas!',
     ),
     (
       'narracion',
-      'Cada piso se horneó en el corazón de la Montaña Dragón, el lugar más caliente de Gramonia.',
+      'Los pisos se hornearon en el corazón de la Montaña Dragón, el lugar más caliente de Gramonia.',
     ),
     (
       'narracion',
-      'Después apilaron los 49 pisos. Los rellenaron con los 127 sabores y los decoraron con caracolas y flores.',
+      'Después apilaron los 49 pisos, los rellenaron con los 127 sabores y los decoraron con caracolas y flores.',
     ),
-    ('sofia', '¡Es la torta más alta que vi en mi vida! Casi llega al cielo.'),
-    ('sofia', 'Ahora faltan las velas.'),
+    (
+      'magali',
+      '¡Es la torta más alta que vi en mi vida! ¡Casi toca las nubes!',
+    ),
+    ('magali', 'Pero todavía falta algo... ¡Las velas!'),
   ];
 
   static const hVelasTitulo = 'Cuatro mil setecientas veintiuna velas';
   static const hVelas = [
     (
       'narracion',
-      'Ya casi era de noche. Pusieron las velas una por una. Cuatro mil setecientas veintiuna.',
-    ),
-    ('sofia', '¿Y quién las prende? ¡Son un montón!'),
-    ('hada_madrina', 'Anita. Es el Hada que sabe prender velas.'),
-    ('anita', '¡Allá voy!'),
-    (
-      'narracion',
-      'Anita voló alrededor de la torta y las prendió todas, una por una.',
+      'Ya estaba oscureciendo. Llegó el momento de poner las velas. ¡Una por una! Cuatro mil setecientas veintiuna.',
     ),
     (
-      'narracion',
-      'Entonces bajó el Rocanón, envuelto en un abrigo grande, para no encandilar a nadie con sus alas.',
+      'magali',
+      '¿Y ahora quién las prende? ¡Son un montón! ¡Vamos a tardar hasta el próximo cumpleaños!',
     ),
-    ('rocanon', '¿Todo esto… es para mí?'),
+    (
+      'hada_madrina',
+      '¡Para eso tenemos a Anita! Es el Hada que mejor sabe prender velas.',
+    ),
+    ('anita', '¡Allá voy! ¡Prepárense!'),
     (
       'narracion',
-      'Al Rocanón se le cayeron unas lágrimas grandes como gotas de lluvia.',
+      'Anita voló alrededor de la torta y, una por una, encendió las cuatro mil setecientas veintiuna velas.',
     ),
     (
       'narracion',
-      'Y todo Gramonia le cantó, por primera vez: "¡Que los cumplas feliz!"',
+      'Entonces, desde lo alto, apareció el Rocanón. Venía envuelto en un enorme abrigo para no encandilar a nadie con sus alas.',
+    ),
+    ('rocanon', '¿Todo esto... es para mí?'),
+    (
+      'narracion',
+      'Al Rocanón se le escaparon unas lágrimas grandes como gotas de lluvia.',
+    ),
+    (
+      'narracion',
+      'Y todos los habitantes de Gramonia comenzaron a cantar, por primera vez: «¡Que los cumplas feliz!».',
     ),
   ];
 
@@ -632,25 +707,34 @@ abstract final class TextosTorta {
   static const hFinal = [
     (
       'narracion',
-      'El Rocanón tomó aire y sopló. ¡Fuuuuuu! Se apagaron las 4.721 velas.',
+      'El Rocanón tomó mucho aire y sopló. ¡Fuuuuuu! Las cuatro mil setecientas veintiuna velas se apagaron de un solo soplido.',
     ),
-    ('sofia', 'Rocanón, ¿qué deseo pediste?'),
-    ('rocanon', 'Ninguno, Sofía.'),
-    ('rocanon', 'Mi deseo más grande se acaba de cumplir.'),
-    ('sofia', '¡La hicimos entre todos! Y vos ayudaste un montón.'),
+    ('magali', '¡Guau! ¡Qué soplido! Rocanón, ¿qué deseo pediste?'),
+    ('rocanon', 'Ninguno, Magalí.'),
+    (
+      'rocanon',
+      'Mi deseo más grande se acaba de cumplir. Nunca imaginé que tantos amigos prepararían algo tan hermoso para mí.',
+    ),
+    (
+      'magali',
+      '¡La hicimos entre todos! ¡Y vos nos diste la luz para poder hacerlo!',
+    ),
   ];
 
   static const hFiestaTitulo = 'La fiesta';
   static const hFiesta = [
-    ('narracion', 'Después, todos jugaron, se rieron y cantaron.'),
     (
       'narracion',
-      'Corrieron para acá y para allá, saltaron y comieron torta, caramelos y más torta.',
+      '¡Y entonces empezó la fiesta! Todos jugaron, se rieron y cantaron.',
     ),
-    ('dragones', '¿Queda otra porción? Es para un amigo. El amigo soy yo.'),
     (
       'narracion',
-      'Las Hormiguitas bailaron tres vueltas y un saltito. Y otras tres. Y otras tres.',
+      'Corrieron de acá para allá, saltaron y comieron torta, caramelos... ¡y más torta!',
+    ),
+    ('dragones', '¿Queda otra porción? Es para un amigo. ¡El amigo soy yo!'),
+    (
+      'narracion',
+      'Las Hormiguitas bailaron tres vueltas y un saltito. Y otras tres. Y otras tres más.',
     ),
     (
       'narracion',
@@ -662,12 +746,21 @@ abstract final class TextosTorta {
   static const hRegreso = [
     (
       'narracion',
-      'Muy tarde, cuando ya nadie podía ni bostezar, el Rocanón se despidió.',
+      'Muy tarde, cuando ya nadie podía ni dar un paso más, llegó el momento de despedirse.',
     ),
-    ('rocanon', 'Gracias a todos. Y gracias a vos, que te concentraste tanto.'),
-    ('narracion', 'Voló hasta la copa del Árbol Mágico, más feliz que nunca.'),
-    ('sofia', 'Feliz cumpleaños, Rocanón.'),
-    ('narracion', 'Y listo.'),
+    (
+      'rocanon',
+      '¡Gracias a todos! ¡Y gracias a vos, que te concentraste tanto para ayudar a preparar mi cumpleaños!',
+    ),
+    (
+      'narracion',
+      'El Rocanón voló hasta la copa del Árbol Mágico. Nunca se había sentido tan querido.',
+    ),
+    ('magali', '¡Feliz cumpleaños, Rocanón!'),
+    (
+      'narracion',
+      'Y mientras Gramonia se quedaba dormida, el Rocanón siguió brillando. Esta vez, un poquito más feliz que nunca.',
+    ),
   ];
 
   // Las velas y el premio final.

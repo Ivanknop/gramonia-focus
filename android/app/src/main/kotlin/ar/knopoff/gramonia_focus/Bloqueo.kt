@@ -3,6 +3,7 @@ package ar.knopoff.gramonia_focus
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.telecom.TelecomManager
@@ -50,6 +51,15 @@ object Bloqueo {
             @Suppress("DEPRECATION") pm.queryIntentActivities(intent, 0)
         }
         return lista.map { it.activityInfo.packageName }.toSet()
+    }
+
+    /** Apps que abren cualquier página web. */
+    fun navegadores(ctx: Context): Set<String> {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        @Suppress("DEPRECATION")
+        return ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+            .map { it.activityInfo.packageName }.toSet()
     }
 
     /** Si hay que bloquear [paquete] según el plan, a la hora [ahora]. */

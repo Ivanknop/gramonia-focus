@@ -5,9 +5,9 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <!-- Volver a programar los avisos después de reiniciar el celular. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <!-- Pedir "batería sin restricciones" para que el modo profundo no se corte. -->
+    <!-- Pedir "batería sin restricciones" para que la concentración no se corte. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-    <!-- Modo profundo, sin Accesibilidad (Play Protect bloquea las apps que la declaran). -->
+    <!-- Bloqueo sin Accesibilidad (Play Protect bloquea las apps que la declaran). -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -36,7 +36,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Modo profundo: ve qué app está al frente (ver VigiaService.kt). -->
+        <!-- Ve qué app está al frente (ver VigiaService.kt). -->
         <service
             android:name=".VigiaService"
             android:exported="false"
@@ -69,6 +69,12 @@
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+        <!-- Para reconocer los navegadores. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <category android:name="android.intent.category.BROWSABLE"/>
+            <data android:scheme="https"/>
         </intent>
         <!-- Para no bloquear nunca la pantalla de inicio ni los Ajustes. -->
         <intent>

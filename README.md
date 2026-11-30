@@ -2,16 +2,15 @@
 
 App de concentración para Android basada en los [Cuentos de Gramonia](https://cuentosdegramonia.substack.com/), de Ivan y Regina Knopoff.
 
-Elegís cuántos minutos te querés concentrar y arrancás. Mientras te concentrás, Sofía junta cosas para las aventuras de Gramonia. Cada sesión suma, y nada se pierde: ni al cerrar la app, ni al reiniciar el celular, ni si dejás de usarla unos días.
+Elegís cuántos minutos te querés concentrar y arrancás. Mientras te concentrás, Magalí junta cosas para las aventuras de Gramonia. Cada sesión suma, y nada se pierde: ni al cerrar la app, ni al reiniciar el celular, ni si dejás de usarla unos días.
 
-Hay dos modos:
+Mientras te concentrás, las apps que elijas "descansan". Si abrís una, vuelve Gramonia y te pregunta si seguís, pausás o terminás. El teléfono, los Ajustes y Gramonia nunca se bloquean.
 
-- **Normal:** cuenta el tiempo y podés usar el celular como siempre.
-- **Profundo:** además, las apps que elijas "descansan". Si abrís una, vuelve Gramonia y te pregunta si seguís, pausás o suspendés. El teléfono, los Ajustes y Gramonia nunca se bloquean.
+Podés elegir las apps una por una o hacer descansar todas menos las permitidas. Esa lista ya viene armada: calendario, notas, correo, bancos, mapas y utilidades quedan permitidas; redes, video, juegos y navegadores descansan; mensajes y música se permiten a mano si hacen falta.
 
-Durante la sesión podés pausar (hasta el 10 % del tiempo elegido), tomar descansos programados o terminar cuando quieras. En modo normal, terminar antes junta lo que ya te concentraste. En modo profundo, si suspendés, lo de esa sesión no se junta (lo de antes queda).
+Durante la sesión podés pausar (hasta el 10 % del tiempo elegido), tomar descansos programados o terminar cuando quieras. Si terminás antes, lo de esa sesión no se junta (lo de antes queda).
 
-Por ahora está disponible la primera aventura, **La torta de cumpleaños del Rocanón**, inspirada en el cuento "El cumpleaños más esperado". El Rocanón nunca tuvo una torta de cumpleaños, y Sofía tiene que juntar los ingredientes: huevos, semillas para la harina, néctar, caracolas, flores, leche, chocolate y rellenos. Después se hornean los 49 pisos en la Montaña Dragón, Anita prende las 4.721 velas y llega el festejo: el deseo del Rocanón, la fiesta y la torta como premio en tu Colección. Se juntan las cantidades del cuento: cada 5 minutos de concentración traen entre el 5 y el 10 % de lo que pide cada misión (por ejemplo, 900 de los 18.000 huevos). Son unas 10 horas y 50 minutos de concentración en total (unas 26 sesiones de 25 minutos), y en el camino se descubren historias nuevas.
+Por ahora está disponible la primera aventura, **La torta de cumpleaños del Rocanón**, inspirada en el cuento "El cumpleaños más esperado". El Rocanón nunca tuvo una torta de cumpleaños, y Magalí tiene que juntar los ingredientes: huevos, semillas para la harina, néctar, caracolas, flores, leche, chocolate y rellenos. Después se hornean los 49 pisos en la Montaña Dragón, Anita prende las 4.721 velas y llega el festejo: el deseo del Rocanón, la fiesta y la torta como premio en tu Colección. Se juntan las cantidades del cuento: cada 5 minutos de concentración traen entre el 5 y el 10 % de lo que pide cada misión (por ejemplo, 900 de los 18.000 huevos). Son unas 10 horas y 50 minutos de concentración en total (unas 26 sesiones de 25 minutos), y en el camino se descubren historias nuevas.
 
 ## Instalarlo en el celular
 
@@ -22,13 +21,13 @@ Requiere Android 7 o superior.
 3. Tocá **Instalar**.
 4. Abrí *Gramonia Focus* (así aparece debajo del ícono).
 
-**Para el modo profundo** hacen falta algunos permisos. La app tiene una guía paso a paso (Perfil → Permisos del modo profundo) que explica para qué sirve cada uno. Conviene hacerlo con una persona grande.
+**Para concentrarte** hacen falta algunos permisos. La app tiene una guía paso a paso (Perfil → Permisos) que explica para qué sirve cada uno. Conviene hacerlo con una persona grande.
 
 - **Acceso de uso:** para darse cuenta cuando se abre una app que descansa. Gramonia solo mira qué app se abrió: no lee lo que escribís ni lo que ves.
 - **Mostrar sobre otras apps:** para poder volver a Gramonia cuando se abre una app que descansa.
 - En algunos celulares, como la app no viene de la tienda, estos permisos aparecen grises ("Configuración restringida"). Para destrabarlo: Ajustes → Apps → Gramonia Focus → los tres puntitos ⋮ arriba a la derecha → **Permitir configuración restringida**. Después volvé al permiso y activalo.
 - **Notificaciones** y **Alarmas a horario:** para avisarte cuando termina la concentración o el descanso.
-- **Batería sin restricciones:** en algunos celulares (Xiaomi, Samsung), para que el modo profundo no se corte.
+- **Batería sin restricciones:** en algunos celulares (Xiaomi, Samsung), para que la concentración no se corte.
 
 Los permisos se pueden quitar cuando quieras desde los Ajustes del celular.
 
@@ -41,3 +40,4 @@ Los permisos se pueden quitar cuando quieras desde los Ajustes del celular.
 
 - Historia y personajes: Ivan y Regina Knopoff y Lucía Girotti, [Cuentos de Gramonia](https://cuentosdegramonia.substack.com/).
 - Ilustraciones: generadas con Google Gemini a partir de los cuentos.
+- Música (*Path Through the Ferns*): generada con Google Gemini.

@@ -135,7 +135,7 @@ class MotorAventuras {
 
   /// Lo que da una sesión terminada. Va a la misión elegida; si sobra, a las
   /// siguientes misiones que se puedan jugar de la misma aventura. Una sesión
-  /// en curso, cancelada, suspendida en profundo o que ya dio recompensa, no
+  /// en curso, cancelada, suspendida o que ya dio recompensa, no
   /// da nada.
   List<Otorgamiento> recompensas(Sesion s, Inventario inv, int ahora) {
     final estado = s.estado(ahora);
@@ -182,6 +182,16 @@ class MotorAventuras {
   }
 
   // ── Historias ──────────────────────────────────────────────────────────
+
+  /// El cuento del principio: la primera historia que se abre al empezar.
+  (Aventura, Historia)? get primerCuento {
+    for (final a in aventuras) {
+      for (final h in a.historias) {
+        if (h.desbloqueo is AlEmpezar) return (a, h);
+      }
+    }
+    return null;
+  }
 
   bool historiaAbierta(Aventura a, Historia h, Inventario inv) =>
       switch (h.desbloqueo) {

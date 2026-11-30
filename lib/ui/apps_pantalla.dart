@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/textos.dart';
 import '../logica/bloqueo.dart';
+import '../logica/clasificacion.dart';
 import '../servicios/plataforma.dart';
 import 'controlador.dart';
 
-/// Elegir, app por app, cuáles descansan en el modo profundo (o cuáles
-/// quedan permitidas).
+/// Elegir, app por app, cuáles descansan. En "todas menos las permitidas" la
+/// lista viene armada y agrupada; lo que se cambia a mano se respeta.
 class AppsPantalla extends StatefulWidget {
   const AppsPantalla({super.key, required this.c});
 
@@ -23,10 +24,58 @@ class _AppsPantallaState extends State<AppsPantalla> {
   @override
   void initState() {
     super.initState();
-    widget.c.plataforma.apps().then(
-      (a) => mounted ? setState(() => _apps = a) : null,
-      onError: (_) => mounted ? setState(() => _apps = const []) : null,
-    );
+    widget.c.plataforma.apps().then((a) {
+      widget.c.clasificarApps(a);
+      if (mounted) setState(() => _apps = a);
+    }, onError: (_) => mounted ? setState(() => _apps = const []) : null);
+  }
+
+  GrupoApp _mostrada(AppInstalada app, PreferenciasBloqueo b) => app.libre
+      ? GrupoApp.permitida
+      : Clasificador.mostrada(
+          widget.c.grupoDe(app),
+          permitida: b.permitidas.contains(app.paquete),
+        );
+
+  List<Widget> _grupo(
+    BuildContext context,
+    GrupoApp g,
+    List<AppInstalada> apps,
+    PreferenciasBloqueo b,
+  ) {
+    if (apps.isEmpty) return const [];
+    final tema = Theme.of(context);
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+        child: Text(
+          switch (g) {
+            GrupoApp.permitida => Textos.appsPermitidas,
+            GrupoApp.siNecesitas => Textos.appsSiNecesitas,
+            GrupoApp.descansa => Textos.appsDescansan,
+          },
+          key: ValueKey('grupo-${g.name}'),
+          textAlign: TextAlign.center,
+          style: tema.textTheme.titleMedium,
+        ),
+      ),
+      if (g == GrupoApp.siNecesitas)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            Textos.appsSiNecesitasAyuda,
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodySmall,
+          ),
+        ),
+      for (final app in apps)
+        _FilaApp(
+          key: ValueKey('app-${app.paquete}'),
+          app: app,
+          marcada: b.permitidas.contains(app.paquete),
+          onCambiar: () => widget.c.cambiarBloqueo(b.alternar(app.paquete)),
+        ),
+    ];
   }
 
   @override
@@ -69,6 +118,7 @@ class _AppsPantallaState extends State<AppsPantalla> {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   todas ? Textos.appsAyudaTodas : Textos.appsAyudaElegidas,
+                  textAlign: TextAlign.center,
                 ),
               ),
               Padding(
@@ -97,14 +147,19 @@ class _AppsPantallaState extends State<AppsPantalla> {
                     textAlign: TextAlign.center,
                   ),
                 ),
-              for (final app in visibles ?? const <AppInstalada>[])
-                _FilaApp(
-                  app: app,
-                  marcada: todas
-                      ? b.permitidas.contains(app.paquete)
-                      : b.bloqueadas.contains(app.paquete),
-                  onCambiar: () => c.cambiarBloqueo(b.alternar(app.paquete)),
-                ),
+              if (todas)
+                for (final g in GrupoApp.values)
+                  ..._grupo(context, g, [
+                    for (final app in visibles ?? const <AppInstalada>[])
+                      if (_mostrada(app, b) == g) app,
+                  ], b)
+              else
+                for (final app in visibles ?? const <AppInstalada>[])
+                  _FilaApp(
+                    app: app,
+                    marcada: b.bloqueadas.contains(app.paquete),
+                    onCambiar: () => c.cambiarBloqueo(b.alternar(app.paquete)),
+                  ),
             ],
           );
         },
@@ -115,6 +170,7 @@ class _AppsPantallaState extends State<AppsPantalla> {
 
 class _FilaApp extends StatelessWidget {
   const _FilaApp({
+    super.key,
     required this.app,
     required this.marcada,
     required this.onCambiar,

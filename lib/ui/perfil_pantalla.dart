@@ -4,6 +4,7 @@ import '../data/textos.dart';
 import '../data/version.dart';
 import '../logica/estadisticas.dart';
 import '../logica/genero.dart';
+import '../logica/sesion.dart';
 import 'controlador.dart';
 import 'focus_pantalla.dart';
 import 'tema.dart';
@@ -74,7 +75,11 @@ class PerfilPantalla extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              Text(Textos.comoTeHablo, style: tema.textTheme.titleMedium),
+              Text(
+                Textos.comoTeHablo,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               SegmentedButton<Genero>(
                 segments: const [
@@ -97,35 +102,63 @@ class PerfilPantalla extends StatelessWidget {
                     s.isEmpty ? null : c.elegirGenero(s.first),
               ),
               const SizedBox(height: 16),
-              ListTile(
-                leading: const Icon(Icons.security),
-                title: const Text(Textos.permisosBoton),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => abrirPermisos(context, c),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(g.musica ? Icons.music_note : Icons.music_off),
+                  const SizedBox(width: 8),
+                  Text(Textos.musica, style: tema.textTheme.titleMedium),
+                  const SizedBox(width: 8),
+                  Switch(
+                    key: const ValueKey('musica'),
+                    value: g.musica,
+                    onChanged: c.cambiarMusica,
+                  ),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.apps),
-                title: const Text(Textos.appsBoton),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => abrirApps(context, c),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => abrirPermisos(context, c),
+                icon: const Icon(Icons.security),
+                label: const Text(Textos.permisosBoton),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => abrirApps(context, c),
+                icon: const Icon(Icons.apps),
+                label: const Text(Textos.appsBoton),
               ),
               const SizedBox(height: 16),
-              Text(Textos.historialTitulo, style: tema.textTheme.titleMedium),
-              if (g.historial.isEmpty) const Text(Textos.historialVacio),
+              Text(
+                Textos.historialTitulo,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleMedium,
+              ),
+              if (g.historial.isEmpty)
+                const Text(Textos.historialVacio, textAlign: TextAlign.center),
               for (final s in g.historial.reversed.take(50))
-                ListTile(
-                  dense: true,
-                  leading: Icon(
-                    s.config.modo.name == 'profundo'
-                        ? Icons.do_not_disturb_on_outlined
-                        : Icons.timer_outlined,
-                  ),
-                  title: Text(
-                    '${Textos.duracion(s.focoHecho(t))} · ${Textos.estadoSesion(s.estado(t).name)}',
-                  ),
-                  subtitle: Text(
-                    '${Textos.fechaHora(DateTime.fromMillisecondsSinceEpoch(s.inicio ?? s.creada))} · '
-                    '${Textos.modo(s.config.modo.name)}',
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${Textos.duracion(s.focoHecho(t))} · ${Textos.estadoSesion(s.estado(t).name)}',
+                        textAlign: TextAlign.center,
+                      ),
+                      Text(
+                        [
+                          Textos.fechaHora(
+                            DateTime.fromMillisecondsSinceEpoch(
+                              s.inicio ?? s.creada,
+                            ),
+                          ),
+                          // De antes de la 0.2.0.
+                          if (s.config.modo == ModoFocus.normal)
+                            Textos.modoNormal,
+                        ].join(' · '),
+                        textAlign: TextAlign.center,
+                        style: tema.textTheme.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
               const SizedBox(height: 16),

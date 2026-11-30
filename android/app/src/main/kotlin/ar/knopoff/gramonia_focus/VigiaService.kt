@@ -17,7 +17,7 @@ import android.os.Looper
 import android.os.PowerManager
 
 /**
- * Cuida el modo profundo. Mientras quede algo por bloquear, mira una vez por
+ * Cuida la concentración. Mientras quede algo por bloquear, mira una vez por
  * segundo qué app está al frente (Acceso de uso; no ve lo que hay en
  * pantalla). Si es una app que descansa, vuelve a poner Gramonia adelante
  * (Mostrar sobre otras apps), que pregunta si seguir, pausar o suspender.
@@ -134,8 +134,11 @@ class VigiaService : Service() {
             Notification.Builder(this, CANAL_ID)
         } else @Suppress("DEPRECATION") Notification.Builder(this)
         val abrir = PendingIntent.getActivity(
-            this, 1, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
+            this, 1,
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_AVISO, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return builder
             .setSmallIcon(R.drawable.ic_notificacion)

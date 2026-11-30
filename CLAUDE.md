@@ -2,7 +2,7 @@
 
 # gramonia-focus
 
-Te concentrás (modo normal: solo temporizador; modo profundo: además descansan las apps que elijas) y cada sesión le da a Sofía cosas para las aventuras de Gramonia. Pasa en la **Línea del cumpleaños** (confirmada por Iván, 2026-11-29): la primera aventura es la torta del Rocanón, de "El cumpleaños más esperado".
+Te concentrás, descansan las apps que elijas, y cada sesión le da a Magalí cosas para las aventuras de Gramonia. Pasa en la **Línea del cumpleaños** (confirmada por Iván, 2026-11-29): la primera aventura es la torta del Rocanón, de "El cumpleaños más esperado".
 
 Es una app hecha por Iván: explicá los pasos en español simple.
 
@@ -30,8 +30,12 @@ Es una app hecha por Iván: explicá los pasos en español simple.
 - **Recompensa proporcional** (decidido por Iván): se juntan las cantidades del cuento; cada bloque de 5 minutos da entre el 5 y el 10 % de lo que pide la misión (`Mision.porBloque`). La aventura de la torta: 650 minutos. Ver la tabla en `lib/data/aventura_torta.dart`. Si no se reanuda, sigue sola al agotarse.
 - **Recompensas por registro:** el inventario es la lista de recompensas, cada una con el id de su sesión; una sesión nunca da dos veces. Lo que sobra de una misión va a la siguiente.
 - **Aventura nueva = archivo de datos nuevo** en `lib/data/` + sumarla a `aventuras.dart`. Ids únicos y que nunca cambian (quedan en la partida). `test/data/aventuras_test.dart` revisa los datos.
-- **Nada punitivo:** sin retos ni mensajes que culpen. En normal, terminar antes cuenta lo hecho. En profundo, suspender pierde el premio de esa sesión (decidido por Iván, 2026-11-29), avisando antes; el tiempo y lo anterior quedan (`Sesion.sinPremio`).
-- Protagonista: Sofía.
+- **Nada punitivo:** sin retos ni mensajes que culpen. Terminar antes pierde el premio de esa sesión (decidido por Iván, 2026-11-29), avisando antes con dos preguntas (el botón grande siempre es seguir); el tiempo y lo anterior quedan (`Sesion.sinPremio`).
+- **Un solo modo** (decidido por Iván, 2026-11-30): toda sesión nueva bloquea. `ModoFocus.normal` queda solo para leer partidas de antes de la 0.2.0.
+- **Apps permitidas automáticas:** la regla está en `lib/logica/clasificacion.dart` y los paquetes conocidos en `lib/data/apps_conocidas.dart`. Lo que se cambia a mano (`PreferenciasBloqueo.aMano`) no se vuelve a pisar. Navegadores: bloqueados enteros (ni Accesibilidad ni VPN).
+- **Portada:** la app abre siempre ahí, salvo que se vuelva desde un aviso. Cada aventura es un solo cuento en partes (`Historia`), que se abren al avanzar. La primera parte se muestra sola una sola vez (`GameSave.primerCuentoVisto`).
+- **Música** (`lib/servicios/musica.dart`): no pide el foco de audio, para no cortar la de otra app. Fondos y música se convierten con `tool/convertir_medios.sh`.
+- Protagonista: Magalí, una niña que va a la escuela; no es Caperucita (antes Sofía; decidido por Iván, 2026-11-30). Su dibujo: `assets/personajes/magali.webp`.
 
 ## Comandos útiles
 

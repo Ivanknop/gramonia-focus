@@ -8,38 +8,24 @@ import 'sesion.dart';
 
 /// Lo que se eligió en la pantalla de Focus (se recuerda para la próxima).
 class PreferenciasFocus {
-  const PreferenciasFocus({
-    required this.minutos,
-    this.modo = ModoFocus.normal,
-    this.descansoId = 'sin',
-  });
+  const PreferenciasFocus({required this.minutos, this.descansoId = 'sin'});
 
   final int minutos;
-  final ModoFocus modo;
 
   /// Id de una opción de descanso de `lib/data/focus_datos.dart`.
   final String descansoId;
 
-  PreferenciasFocus copyWith({
-    int? minutos,
-    ModoFocus? modo,
-    String? descansoId,
-  }) => PreferenciasFocus(
-    minutos: minutos ?? this.minutos,
-    modo: modo ?? this.modo,
-    descansoId: descansoId ?? this.descansoId,
-  );
+  PreferenciasFocus copyWith({int? minutos, String? descansoId}) =>
+      PreferenciasFocus(
+        minutos: minutos ?? this.minutos,
+        descansoId: descansoId ?? this.descansoId,
+      );
 
-  Map<String, dynamic> toJson() => {
-    'minutos': minutos,
-    'modo': modo.name,
-    'descanso': descansoId,
-  };
+  Map<String, dynamic> toJson() => {'minutos': minutos, 'descanso': descansoId};
 
   factory PreferenciasFocus.fromJson(Map<String, dynamic> j) =>
       PreferenciasFocus(
         minutos: j['minutos'] as int,
-        modo: ModoFocus.values.byName(j['modo'] as String),
         descansoId: j['descanso'] as String? ?? 'sin',
       );
 }
@@ -61,13 +47,17 @@ class GameSave {
     this.aventuraElegida,
     this.misionElegida,
     this.historiasLeidas = const {},
+    this.primerCuentoVisto = false,
+    this.musica = true,
   });
 
   /// Versión del formato guardado (no es la versión de la app).
   ///
   /// - 1: primera versión (Focus, inventario por registro, aventura de la
   ///   torta).
-  static const int version = 1;
+  /// - 2: un solo modo de focus, primer cuento, música y apps cambiadas a
+  ///   mano.
+  static const int version = 2;
 
   /// Chico, chica o "prefiero no decir". Null: todavía no se preguntó.
   final Genero? genero;
@@ -86,6 +76,12 @@ class GameSave {
   /// Ids de historias ya leídas (para marcar las nuevas).
   final Set<String> historiasLeidas;
 
+  /// Si ya se mostró el cuento del principio (una sola vez).
+  final bool primerCuentoVisto;
+
+  /// Si suena la música.
+  final bool musica;
+
   GameSave copyWith({
     Genero? genero,
     PreferenciasFocus? focus,
@@ -97,6 +93,8 @@ class GameSave {
     String? aventuraElegida,
     String? misionElegida,
     Set<String>? historiasLeidas,
+    bool? primerCuentoVisto,
+    bool? musica,
   }) => GameSave(
     genero: genero ?? this.genero,
     focus: focus ?? this.focus,
@@ -107,6 +105,8 @@ class GameSave {
     aventuraElegida: aventuraElegida ?? this.aventuraElegida,
     misionElegida: misionElegida ?? this.misionElegida,
     historiasLeidas: historiasLeidas ?? this.historiasLeidas,
+    primerCuentoVisto: primerCuentoVisto ?? this.primerCuentoVisto,
+    musica: musica ?? this.musica,
   );
 
   /// Si la sesión actual terminó: suma sus recompensas al inventario y la
@@ -137,6 +137,8 @@ class GameSave {
     'bloqueo': bloqueo.toJson(),
     'eleccion': {'aventura': aventuraElegida, 'mision': misionElegida},
     'historiasLeidas': historiasLeidas.toList()..sort(),
+    'primerCuentoVisto': primerCuentoVisto,
+    'musica': musica,
   });
 
   /// Lee la partida. Lo que falte o esté roto toma el valor inicial, sin
@@ -147,12 +149,22 @@ class GameSave {
   }) {
     final j = _tryDecodeMap(source);
     if (j == null) return GameSave(focus: focusInicial);
-    // Versión 1: no hay nada que convertir todavía. Las versiones nuevas
-    // convierten acá lo de las viejas, según j['version'].
+    final version = _try(() => j['version'] as int) ?? 1;
+    final genero = _try(
+      () => Genero.values.byName((j['jugador'] as Map)['genero'] as String),
+    );
+    // De la 1 a la 2:
+    // - el modo de 'focus' se ignora: toda sesión nueva es profunda. Las
+    //   sesiones guardadas (también la que está en curso) conservan el suyo.
+    // - quien ya jugaba no vuelve a empezar por el primer cuento.
+    // - las permitidas que había se eligieron a mano (ver
+    //   PreferenciasBloqueo.fromJson).
     return GameSave(
-      genero: _try(
-        () => Genero.values.byName((j['jugador'] as Map)['genero'] as String),
-      ),
+      genero: genero,
+      primerCuentoVisto:
+          _try(() => j['primerCuentoVisto'] as bool) ??
+          (version < 2 && genero != null),
+      musica: _try(() => j['musica'] as bool) ?? true,
       focus:
           _try(() => PreferenciasFocus.fromJson(_map(j['focus']))) ??
           focusInicial,

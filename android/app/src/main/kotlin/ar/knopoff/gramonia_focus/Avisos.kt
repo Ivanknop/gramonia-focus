@@ -63,8 +63,11 @@ object Avisos {
             nm.createNotificationChannel(NotificationChannel(CANAL_ID, nombre, NotificationManager.IMPORTANCE_HIGH))
         }
         val abrir = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
+            ctx, 0,
+            Intent(ctx, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_AVISO, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CANAL_ID)
         else @Suppress("DEPRECATION") Notification.Builder(ctx)

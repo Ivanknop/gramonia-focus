@@ -14,13 +14,15 @@ const t0 = 1000000000000;
 Sesion sesion(ModoFocus modo) => Sesion(
   id: 's',
   creada: t0,
-  config: ConfigSesion.minutos(
-    modo: modo,
-    minutos: 60,
-    porcentajePausa: 10,
-    descansoCadaMinutos: 25,
-    descansoMinutos: 5,
-  ),
+  config: ConfigSesion.fromJson({
+    ...ConfigSesion.minutos(
+      minutos: 60,
+      porcentajePausa: 10,
+      descansoCadaMinutos: 25,
+      descansoMinutos: 5,
+    ).toJson(),
+    'modo': modo.name,
+  }),
 ).iniciar(t0);
 
 void main() {

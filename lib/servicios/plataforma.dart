@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// Estado de los permisos del modo profundo.
+/// Estado de los permisos.
 class EstadoPermisos {
   const EstadoPermisos({
     this.sdk = 0,
@@ -44,6 +44,8 @@ class AppInstalada {
     required this.nombre,
     this.icono,
     this.libre = false,
+    this.categoria,
+    this.navegador = false,
   });
 
   final String paquete;
@@ -52,6 +54,12 @@ class AppInstalada {
 
   /// Nunca se bloquea (teléfono, Ajustes…).
   final bool libre;
+
+  /// La que trae la app: 'juego', 'video', 'audio'… Null: no dice.
+  final String? categoria;
+
+  /// Abre cualquier página web.
+  final bool navegador;
 }
 
 /// Una app que se intentó abrir mientras descansaba.
@@ -66,7 +74,9 @@ class AppBloqueada {
 abstract interface class Plataforma {
   Future<EstadoPermisos> permisos();
   Future<void> abrirPermiso(Permiso p);
-  Future<List<AppInstalada>> apps();
+
+  /// Las apps instaladas. Sin íconos es más rápido (para clasificarlas).
+  Future<List<AppInstalada>> apps({bool iconos = true});
 
   /// Manda el plan de bloqueo y avisos (ver plan_nativo.dart).
   Future<void> aplicarPlan(String plan);
@@ -76,6 +86,15 @@ abstract interface class Plataforma {
 
   /// Cada vez que se intenta abrir una app que descansa.
   Stream<AppBloqueada> get appsBloqueadas;
+
+  /// Si Gramonia se abrió tocando un aviso del celular (una sola vez).
+  Future<bool> abiertaPorAviso();
+
+  /// Cada vez que se toca un aviso con Gramonia ya abierta.
+  Stream<void> get avisosTocados;
+
+  /// Si otra app está haciendo sonar música.
+  Future<bool> hayOtraMusica();
 }
 
 /// Android, por el canal "gramonia/focus" (ver MainActivity.kt).
@@ -85,11 +104,14 @@ class PlataformaAndroid implements Plataforma {
       if (call.method == 'appBloqueada') {
         final a = _app(call.arguments);
         if (a != null) _bloqueadas.add(a);
+      } else if (call.method == 'avisoTocado') {
+        _tocados.add(null);
       }
     });
   }
 
   static const _canal = MethodChannel('gramonia/focus');
+  final _tocados = StreamController<void>.broadcast();
   final _bloqueadas = StreamController<AppBloqueada>.broadcast();
 
   static AppBloqueada? _app(Object? m) {
@@ -120,8 +142,10 @@ class PlataformaAndroid implements Plataforma {
       _canal.invokeMethod('abrirPermiso', {'cual': p.name});
 
   @override
-  Future<List<AppInstalada>> apps() async {
-    final lista = await _canal.invokeListMethod<Object?>('apps') ?? const [];
+  Future<List<AppInstalada>> apps({bool iconos = true}) async {
+    final lista =
+        await _canal.invokeListMethod<Object?>('apps', {'iconos': iconos}) ??
+        const [];
     return [
       for (final m in lista.whereType<Map>())
         AppInstalada(
@@ -129,6 +153,8 @@ class PlataformaAndroid implements Plataforma {
           nombre: m['nombre'] as String,
           icono: m['icono'] as Uint8List?,
           libre: m['libre'] == true,
+          categoria: m['categoria'] as String?,
+          navegador: m['navegador'] == true,
         ),
     ];
   }
@@ -153,6 +179,23 @@ class PlataformaAndroid implements Plataforma {
 
   @override
   Stream<AppBloqueada> get appsBloqueadas => _bloqueadas.stream;
+
+  Future<bool> _si(String metodo) async {
+    try {
+      return await _canal.invokeMethod<bool>(metodo) ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> abiertaPorAviso() => _si('abiertaPorAviso');
+
+  @override
+  Stream<void> get avisosTocados => _tocados.stream;
+
+  @override
+  Future<bool> hayOtraMusica() => _si('hayOtraMusica');
 }
 
 /// Para los tests y para probar la interfaz sin celular.
@@ -170,6 +213,20 @@ class PlataformaFalsa implements Plataforma {
 
   void simularBloqueo(AppBloqueada a) => _bloqueadas.add(a);
 
+  var porAviso = false;
+  var otraMusica = false;
+  final _tocados = StreamController<void>.broadcast();
+  void simularAvisoTocado() => _tocados.add(null);
+
+  @override
+  Future<bool> abiertaPorAviso() async => porAviso;
+
+  @override
+  Stream<void> get avisosTocados => _tocados.stream;
+
+  @override
+  Future<bool> hayOtraMusica() async => otraMusica;
+
   @override
   Future<EstadoPermisos> permisos() async => estado;
 
@@ -177,7 +234,7 @@ class PlataformaFalsa implements Plataforma {
   Future<void> abrirPermiso(Permiso p) async => abiertos.add(p);
 
   @override
-  Future<List<AppInstalada>> apps() async => lista;
+  Future<List<AppInstalada>> apps({bool iconos = true}) async => lista;
 
   @override
   Future<void> aplicarPlan(String plan) async => ultimoPlan = plan;

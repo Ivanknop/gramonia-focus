@@ -67,12 +67,14 @@ Historia _historia(
   String id,
   String titulo,
   Desbloqueo d,
-  List<(String, String)> lineas,
-) => Historia(
+  List<(String, String)> lineas, {
+  String? imagen,
+}) => Historia(
   id: id,
   titulo: titulo,
   desbloqueo: d,
   lineas: [for (final (q, t) in lineas) Linea(q, t)],
+  imagen: imagen,
 );
 
 /// Misiones de ingredientes: se pueden hacer en cualquier orden.
@@ -96,9 +98,9 @@ final aventuraTorta = Aventura(
   recompensa: reglaTorta,
   personajes: const [
     Personaje(
-      id: 'sofia',
-      nombre: TextosTorta.sofia,
-      imagen: 'assets/personajes/caperucita.webp',
+      id: 'magali',
+      nombre: TextosTorta.magali,
+      imagen: 'assets/personajes/magali.webp',
     ),
     Personaje(
       id: 'hada_madrina',
@@ -199,7 +201,7 @@ final aventuraTorta = Aventura(
       objeto: 'semillas',
       necesarios: 2000,
       porBloque: 100,
-      personajes: ['caperucitas', 'sofia'],
+      personajes: ['caperucitas', 'magali'],
     ),
     _mision(
       'torta_nectar',
@@ -275,6 +277,7 @@ final aventuraTorta = Aventura(
       TextosTorta.hIntroTitulo,
       const AlEmpezar(),
       TextosTorta.hIntro,
+      imagen: 'assets/fondos/cumple-del-rocanon.webp',
     ),
     _historia(
       'torta_h_huevos',
