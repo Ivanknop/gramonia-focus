@@ -2,24 +2,24 @@
 /// cantidades y recompensas. Los textos están en `textos.dart`
 /// (TextosTorta).
 ///
-/// Cantidades y recompensa (decidido por Iván, 2026-11-29): se juntan las
-/// cantidades del cuento, y cada bloque de 5 minutos de concentración da
-/// entre el 5 y el 10 % de lo que pide la misión.
+/// Cantidades del cuento. Cada bloque de 5 minutos de concentración da al azar
+/// entre el 3 y el 8 % de lo que pide la misión (decidido por Iván,
+/// 2026-11-30), siempre en números enteros.
 ///
-/// | Misión      | Hacen falta              | Por cada 5 min      | Tiempo  |
-/// | ----------- | ------------------------ | ------------------- | ------- |
-/// | Huevos      | 18.000 (más de 18.000)   | 900 (5 %)           | 100 min |
-/// | Harina      | 2.000 kilos de semillas  | 100 kilos (5 %)     | 100 min |
-/// | Néctar      | 900 litros               | 90 litros (10 %)    | 50 min  |
-/// | Caracolas   | 100 *                    | 10 (10 %)           | 50 min  |
-/// | Flores      | 200 *                    | 20 (10 %)           | 50 min  |
-/// | Leche       | 1.000 litros (casi)      | 100 litros (10 %)   | 50 min  |
-/// | Chocolate   | 50 barras *              | 5 (10 %)            | 50 min  |
-/// | Rellenos    | 130 sabores (más de 127) | 13 (10 %)           | 50 min  |
-/// | Pisos       | 49                       | 5 (10 %)            | 50 min  |
-/// | Velas       | 4.721 (objetivo final)   | 237 (5 %)           | 100 min |
+/// | Misión      | Hacen falta              | Por cada 5 min |
+/// | ----------- | ------------------------ | -------------- |
+/// | Huevos      | 18.000 (más de 18.000)   | 540 a 1.440    |
+/// | Harina      | 2.000 kilos de semillas  | 60 a 160       |
+/// | Néctar      | 900 litros               | 27 a 72        |
+/// | Caracolas   | 100 *                    | 3 a 8          |
+/// | Flores      | 200 *                    | 6 a 16         |
+/// | Leche       | 1.000 litros (casi)      | 30 a 80        |
+/// | Chocolate   | 50 barras *              | 2 a 4          |
+/// | Rellenos    | 130 sabores (más de 127) | 4 a 10         |
+/// | Pisos       | 49                       | 2 a 3          |
+/// | Velas       | 4.721 (objetivo final)   | 142 a 377      |
 ///
-/// Total: 650 minutos (10 h 50 min), unas 26 sesiones de 25 minutos.
+/// Cada misión lleva unos 20 bloques. Ver `MotorAventuras.minutosEstimados`.
 /// * El cuento no dice cuántas: cantidad elegida para el juego (confirmada por Iván, 2026-11-29).
 ///
 /// Al completar las velas se abre el festejo: cuatro historias seguidas
@@ -31,15 +31,20 @@ import '../logica/aventura.dart';
 import 'textos.dart';
 
 /// Un bloque cada 5 minutos de foco: una sesión de 25 minutos son 5 bloques.
-const reglaTorta = ReglaRecompensa(minutosPorBloque: 5);
-
-Objeto _objeto(String id, (String, String, String) t) => Objeto(
-  id: id,
-  nombre: t.$1,
-  nombrePlural: t.$2,
-  descripcion: t.$3,
-  imagen: 'assets/objetos/$id.webp',
+const reglaTorta = ReglaRecompensa(
+  minutosPorBloque: 5,
+  porcentajeMinimo: 3,
+  porcentajeMaximo: 8,
 );
+
+Objeto _objeto(String id, (String, String, String) t, {String? dibujo}) =>
+    Objeto(
+      id: id,
+      nombre: t.$1,
+      nombrePlural: t.$2,
+      descripcion: t.$3,
+      imagen: 'assets/objetos/${dibujo ?? id}.webp',
+    );
 
 Mision _mision(
   String id,
@@ -48,7 +53,6 @@ Mision _mision(
   required int necesarios,
   required List<String> personajes,
   List<String> requiere = const [],
-  required int porBloque,
   bool esFinal = false,
 }) => Mision(
   id: id,
@@ -57,7 +61,6 @@ Mision _mision(
   referencia: t.$3,
   objetoId: objeto,
   necesarios: necesarios,
-  porBloque: porBloque,
   personajes: personajes,
   requiere: requiere,
   esFinal: esFinal,
@@ -185,14 +188,13 @@ final aventuraTorta = Aventura(
     _objeto('pisos_torta', TextosTorta.pisos),
     _objeto('velas', TextosTorta.velas),
   ],
-  premio: _objeto('torta_gigante', TextosTorta.premio),
+  premio: _objeto('torta_gigante', TextosTorta.premio, dibujo: 'torta_final'),
   misiones: [
     _mision(
       'torta_huevos',
       TextosTorta.mHuevos,
       objeto: 'huevos',
       necesarios: 18000,
-      porBloque: 900,
       personajes: ['dragones'],
     ),
     _mision(
@@ -200,7 +202,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mHarina,
       objeto: 'semillas',
       necesarios: 2000,
-      porBloque: 100,
       personajes: ['caperucitas', 'magali'],
     ),
     _mision(
@@ -208,7 +209,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mNectar,
       objeto: 'nectar',
       necesarios: 900,
-      porBloque: 90,
       personajes: ['hadas', 'hada_madrina'],
     ),
     _mision(
@@ -216,7 +216,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mCaracolas,
       objeto: 'caracolas',
       necesarios: 100,
-      porBloque: 10,
       personajes: ['sirenahadas'],
     ),
     _mision(
@@ -224,7 +223,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mFlores,
       objeto: 'flores',
       necesarios: 200,
-      porBloque: 20,
       personajes: ['hormiguitas'],
     ),
     _mision(
@@ -232,7 +230,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mLeche,
       objeto: 'leche',
       necesarios: 1000,
-      porBloque: 100,
       personajes: ['animales'],
     ),
     _mision(
@@ -240,7 +237,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mChocolate,
       objeto: 'chocolate',
       necesarios: 50,
-      porBloque: 5,
       personajes: ['lobo_desierto'],
     ),
     _mision(
@@ -248,7 +244,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mRellenos,
       objeto: 'rellenos',
       necesarios: 130,
-      porBloque: 13,
       personajes: ['lobos_rio_laguna'],
     ),
     _mision(
@@ -256,7 +251,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mPisos,
       objeto: 'pisos_torta',
       necesarios: 49,
-      porBloque: 5,
       personajes: ['vaca_toro', 'mono', 'dragones'],
       requiere: _ingredientes,
     ),
@@ -265,7 +259,6 @@ final aventuraTorta = Aventura(
       TextosTorta.mVelas,
       objeto: 'velas',
       necesarios: 4721,
-      porBloque: 237,
       personajes: ['anita', 'hada_madrina'],
       requiere: ['torta_pisos'],
       esFinal: true,

@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gramonia_focus/app.dart';
 import 'package:gramonia_focus/data/aventuras.dart';
+import 'package:gramonia_focus/data/focus_datos.dart';
 import 'package:gramonia_focus/data/textos.dart';
+import 'package:gramonia_focus/data/version.dart';
+import 'package:gramonia_focus/logica/aventura.dart';
 import 'package:gramonia_focus/logica/bloqueo.dart';
 import 'package:gramonia_focus/logica/genero.dart';
 import 'package:gramonia_focus/logica/inventario.dart';
@@ -14,6 +17,7 @@ import 'package:gramonia_focus/servicios/musica.dart';
 import 'package:gramonia_focus/servicios/plataforma.dart';
 import 'package:gramonia_focus/ui/controlador.dart';
 import 'package:gramonia_focus/ui/historias_pantalla.dart';
+import 'package:gramonia_focus/ui/portada.dart';
 import 'package:material_ui/material_ui.dart';
 
 const min = 60 * 1000;
@@ -57,10 +61,19 @@ Future<(Controlador, AlmacenMemoria, PlataformaFalsa, Reloj)> arrancar(
   await tester.pump();
   addTearDown(c.dispose);
   if (jugar) {
+    await presentarPortada(tester);
     await tocar(tester, 'jugar');
     await tester.pump();
   }
   return (c, almacen, plataforma, reloj);
+}
+
+/// El segundo del dibujo solo, y el título y los botones que aparecen.
+Future<void> presentarPortada(WidgetTester tester) async {
+  await tester.pump(portadaEspera);
+  await tester.pump();
+  await tester.pump(portadaAparece);
+  await tester.pump();
 }
 
 Future<void> empezar(WidgetTester tester) async {
@@ -89,24 +102,70 @@ const conGenero =
     '"bloqueo":{"modo":"soloElegidas","bloqueadas":["com.ejemplo.juego"],"permitidas":[],"aMano":[]},'
     '"primerCuentoVisto":true}';
 
-/// Los tres botones del aviso de Android, con una app que descansa.
+/// Una app que descansa.
 const juego = AppBloqueada('com.ejemplo.juego', 'Juego');
+
+Future<void> tocarYEsperar(WidgetTester tester, String clave) async {
+  await tocar(tester, clave);
+  await tester.pumpAndSettle();
+}
+
+/// Pasa el tiempo, y la app se entera.
+Future<void> pasan(WidgetTester tester, Reloj reloj, int ms) async {
+  reloj.t += ms;
+  await tester.pump(const Duration(seconds: 1));
+}
+
+Future<void> abrirJuego(WidgetTester tester, PlataformaFalsa p) async {
+  p.simularBloqueo(juego);
+  await tester.pumpAndSettle();
+}
+
+GameSave guardada(AlmacenMemoria almacen) => GameSave.decode(
+  almacen.contenido,
+  focusInicial: const PreferenciasFocus(minutos: 25),
+);
 
 void main() {
   testWidgets('la primera vez: portada, cómo hablarte, primer cuento y app', (
     tester,
   ) async {
     final (c, almacen, _, _) = await arrancar(tester, jugar: false);
-    expect(find.text('v0.2.0'), findsOneWidget);
+    await presentarPortada(tester);
+    expect(find.text('v$appVersion'), findsOneWidget);
+    // Abajo a la derecha, sin pisar los créditos.
+    final version = tester.getRect(find.byKey(const ValueKey('version')));
+    final pantalla = tester.getRect(find.byType(Portada));
+    expect(pantalla.right - version.right, lessThan(16));
+    expect(pantalla.bottom - version.bottom, lessThan(16));
+    expect(
+      version.overlaps(tester.getRect(find.byKey(const ValueKey('creditos')))),
+      isFalse,
+    );
     expect(find.text(Textos.jugar), findsOneWidget);
     await tocar(tester, 'jugar');
     await tester.pump();
     expect(find.text(Textos.bienvenidaTexto), findsOneWidget);
-    await tester.tap(find.text(Textos.generoChica));
+    // Sin elegir cómo hablarte, no sigue.
+    FilledButton seguir() =>
+        tester.widget(find.byKey(const ValueKey('bienvenida-seguir')));
+    expect(seguir().onPressed, isNull);
+    await tester.enterText(find.byKey(const ValueKey('nombre')), ' Regi ');
+    await tocar(tester, 'genero-chica');
     await tester.pump();
+    await tocarYEsperar(tester, 'bienvenida-seguir');
+
+    // Qué cuento empezar.
+    expect(find.text(Textos.hola('Regi')), findsOneWidget);
+    expect(find.text(Textos.queCuentoTitulo), findsWidgets);
+    expect(c.partida.genero, isNull);
+    await tocarYEsperar(tester, 'cuento-torta_rocanon');
+    expect(c.partida.nombre, 'Regi');
+    expect(c.partida.genero, Genero.chica);
+    expect(c.partida.aventuraElegida, 'torta_rocanon');
 
     // El primer cuento, con su imagen.
-    final (_, h) = c.motor.primerCuento!;
+    final (_, h) = c.motor.primerCuento()!;
     expect(find.text(h.titulo), findsOneWidget);
     expect(find.byType(IlustracionCuento), findsOneWidget);
     for (var i = 1; i < h.lineas.length; i++) {
@@ -119,10 +178,7 @@ void main() {
     expect(c.partida.historiasLeidas, contains(h.id));
 
     // La próxima vez ya no aparece.
-    final g = GameSave.decode(
-      almacen.contenido,
-      focusInicial: const PreferenciasFocus(minutos: 25),
-    );
+    final g = guardada(almacen);
     expect(g.primerCuentoVisto, isTrue);
     c.irAPortada();
     await tester.pump();
@@ -147,19 +203,16 @@ void main() {
     await empezar(tester);
     await tocar(tester, 'ir-a-portada');
     await tester.pump();
-    expect(find.text(Textos.seguir), findsOneWidget);
+    expect(find.text(Textos.seguirConcentrandome), findsOneWidget);
     expect(find.text(Textos.portadaEnCurso('25:00')), findsOneWidget);
-    reloj.t += 5 * min;
-    await tester.pump(const Duration(seconds: 1));
+    await pasan(tester, reloj, 5 * min);
     expect(find.text(Textos.portadaEnCurso('20:00')), findsOneWidget);
     expect(c.sesion!.estado(reloj.t), EstadoSesion.activa);
 
     // Se abre una app que descansa: va directo a Focus, con el aviso.
-    plataforma.simularBloqueo(juego);
-    await tester.pumpAndSettle();
-    expect(find.textContaining(Textos.appBloqueadaTitulo), findsOneWidget);
-    await tocar(tester, 'aviso-seguir');
-    await tester.pumpAndSettle();
+    await abrirJuego(tester, plataforma);
+    expect(find.byKey(const ValueKey('magali-triste')), findsOneWidget);
+    await tocarYEsperar(tester, 'aviso-seguir');
     expect(find.text(Textos.estadoActiva), findsOneWidget);
 
     // Y tocando un aviso del celular, también.
@@ -181,8 +234,7 @@ void main() {
     expect(find.text(a.historias[0].titulo), findsOneWidget);
     expect(find.text(a.historias[1].titulo), findsNothing);
     expect(find.text(Textos.parteCerrada('Los huevos')), findsOneWidget);
-    await tocar(tester, 'parte-torta_intro');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'parte-torta_intro');
     for (var i = 1; i < a.historias[0].lineas.length; i++) {
       await tester.tap(find.byKey(const ValueKey('cuento-tocar')));
       await tester.pumpAndSettle();
@@ -218,6 +270,7 @@ void main() {
     c.didChangeAppLifecycleState(AppLifecycleState.resumed);
     await tester.pump();
     expect(m.suena, isTrue);
+    await presentarPortada(tester);
     await tocar(tester, 'portada-musica');
     await tester.pump();
     expect(m.suena, isFalse);
@@ -240,13 +293,11 @@ void main() {
     c.cambiarBloqueo(c.partida.bloqueo.conModo(ModoLista.todasMenosPermitidas));
     await tester.pump();
     expect(c.partida.bloqueo.permitidas, {'com.google.android.keep'});
-    await tocar(tester, 'elegir-apps');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'elegir-apps');
     expect(find.text(Textos.appsPermitidas), findsOneWidget);
     expect(find.text(Textos.appsSiNecesitas), findsOneWidget);
     expect(find.text(Textos.appsDescansan), findsOneWidget);
-    await tocar(tester, 'app-com.whatsapp');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'app-com.whatsapp');
     await c.clasificarApps();
     expect(c.partida.bloqueo.permitidas, contains('com.whatsapp'));
   });
@@ -262,8 +313,7 @@ void main() {
     expect(find.text(Textos.estadoActiva), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
 
-    reloj.t += 10 * min;
-    await tester.pump(const Duration(seconds: 1));
+    await pasan(tester, reloj, 10 * min);
     expect(find.text('15:00'), findsOneWidget);
 
     await tocar(tester, 'pausar');
@@ -275,20 +325,17 @@ void main() {
     expect(find.text(Textos.estadoActiva), findsOneWidget);
 
     // La app "se cierra" y vuelve mucho después.
-    reloj.t += 60 * min;
-    await tester.pump(const Duration(seconds: 1));
+    await pasan(tester, reloj, 60 * min);
     await tester.pumpAndSettle();
     expect(find.text(Textos.completadaTitulo), findsOneWidget);
-    expect(find.textContaining('4.500 huevos'), findsOneWidget);
-    await tocar(tester, 'genial');
-    await tester.pumpAndSettle();
+    final huevos = c.partida.inventario.cantidad('huevos');
+    expect(huevos, inInclusiveRange(5 * 540, 5 * 1440));
+    expect(find.textContaining('${miles(huevos)} huevos'), findsOneWidget);
+    await tocarYEsperar(tester, 'genial');
 
-    final g = GameSave.decode(
-      almacen.contenido,
-      focusInicial: const PreferenciasFocus(minutos: 25),
-    );
+    final g = guardada(almacen);
     expect(g.sesionActual, isNull);
-    expect(g.inventario.cantidad('huevos'), 4500);
+    expect(g.inventario.cantidad('huevos'), huevos);
     expect(g.historial.single.estado(reloj.t), EstadoSesion.completada);
     expect(g.historial.single.config.modo, ModoFocus.profundo);
     // Al terminar, el plan de Android queda vacío.
@@ -300,32 +347,25 @@ void main() {
   ) async {
     final (c, _, _, reloj) = await arrancar(tester, partida: conGenero);
     await empezar(tester);
-    reloj.t += 12 * min;
-    await tester.pump(const Duration(seconds: 1));
+    await pasan(tester, reloj, 12 * min);
 
     // Primera pregunta: seguir.
-    await tocar(tester, 'terminar');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'terminar');
     expect(find.text(Textos.terminarTitulo), findsOneWidget);
     expect(find.text(Textos.terminarTexto('13 min')), findsOneWidget);
-    await tocar(tester, 'ya-te-vas-seguir');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'ya-te-vas-seguir');
     expect(find.text(Textos.seguroTitulo), findsNothing);
     expect(c.sesion!.estado(reloj.t), EstadoSesion.activa);
 
     // Segunda pregunta: seguir.
-    await tocar(tester, 'terminar');
-    await tester.pumpAndSettle();
-    await tocar(tester, 'ya-te-vas-terminar');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'terminar');
+    await tocarYEsperar(tester, 'ya-te-vas-terminar');
     expect(find.text(Textos.seguroTexto), findsOneWidget);
-    await tocar(tester, 'seguro-seguir');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'seguro-seguir');
     expect(c.sesion!.estado(reloj.t), EstadoSesion.activa);
 
     // El botón de seguir es el más grande.
-    await tocar(tester, 'terminar');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'terminar');
     final grande = tester.getSize(
       find.byKey(const ValueKey('ya-te-vas-seguir')),
     );
@@ -338,10 +378,8 @@ void main() {
     );
 
     // Las dos: termina y no junta nada, pero el tiempo cuenta.
-    await tocar(tester, 'ya-te-vas-terminar');
-    await tester.pumpAndSettle();
-    await tocar(tester, 'seguro-terminar');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'ya-te-vas-terminar');
+    await tocarYEsperar(tester, 'seguro-terminar');
     expect(find.text(Textos.suspendidaTexto), findsOneWidget);
     expect(c.partida.inventario.total, 0);
     expect(c.partida.historial.single.focoHecho(reloj.t), 12 * min);
@@ -354,8 +392,7 @@ void main() {
       permisos: const EstadoPermisos(sdk: 34),
     );
     expect(c.puedeEmpezar, isFalse);
-    await tocar(tester, 'empezar');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'empezar');
     expect(c.sesion, isNull);
     expect(find.text(Textos.permisoUsoTitulo), findsOneWidget);
     expect(find.text(Textos.permisoRestringidoTitulo), findsWidgets);
@@ -373,23 +410,134 @@ void main() {
     expect(plan['bloqueadas'], ['com.ejemplo.juego']);
     expect(find.text(Textos.appsDescansando(1)), findsOneWidget);
 
-    plataforma.simularBloqueo(juego);
-    await tester.pumpAndSettle();
-    expect(find.textContaining(Textos.appBloqueadaTitulo), findsOneWidget);
+    await abrirJuego(tester, plataforma);
+    // A pantalla completa, con Magalí triste. La sesión sigue, y las apps
+    // siguen descansando mientras no se elija pausar.
+    expect(find.text(Textos.quererPausar('')), findsWidgets);
+    expect(find.byKey(const ValueKey('magali-triste')), findsOneWidget);
     expect(find.text('Sigo concentrada'), findsOneWidget);
+    expect(find.byKey(const ValueKey('empezar')), findsNothing);
+    expect(jsonDecode(plataforma.ultimoPlan!)['bloqueos'], hasLength(1));
+    expect(c.sesion!.estado(c.ahora), EstadoSesion.activa);
 
     // Seguir: la sesión no cambia, y otro intento vuelve a avisar.
-    await tocar(tester, 'aviso-seguir');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'aviso-seguir');
     expect(find.text(Textos.estadoActiva), findsOneWidget);
-    plataforma.simularBloqueo(juego);
-    await tester.pumpAndSettle();
+    await abrirJuego(tester, plataforma);
     // Un intento con el aviso abierto no lo repite.
     plataforma.simularBloqueo(juego);
-    await tocar(tester, 'aviso-pausar');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'aviso-pausar');
     expect(find.text(Textos.estadoPausa), findsOneWidget);
-    expect(find.textContaining(Textos.appBloqueadaTitulo), findsNothing);
+    expect(find.byKey(const ValueKey('magali-triste')), findsNothing);
+  });
+
+  testWidgets('la pregunta de pausa queda arriba de cualquier pantalla', (
+    tester,
+  ) async {
+    final (_, _, plataforma, _) = await arrancar(tester, partida: conGenero);
+    await empezar(tester);
+    await tester.tap(find.byType(ActionChip));
+    await tester.pumpAndSettle();
+    expect(find.text(Textos.appsTitulo), findsOneWidget);
+    await abrirJuego(tester, plataforma);
+    expect(find.byKey(const ValueKey('magali-triste')), findsOneWidget);
+    await tocarYEsperar(tester, 'aviso-seguir');
+    expect(find.text(Textos.estadoActiva), findsOneWidget);
+  });
+
+  testWidgets('si la sesión termina con la pregunta abierta, se cierra sola', (
+    tester,
+  ) async {
+    final (_, _, plataforma, reloj) = await arrancar(
+      tester,
+      partida: conGenero,
+    );
+    await empezar(tester);
+    await abrirJuego(tester, plataforma);
+    await pasan(tester, reloj, 26 * min);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('magali-triste')), findsNothing);
+    expect(find.text(Textos.completadaTitulo), findsOneWidget);
+  });
+
+  testWidgets('con la pausa agotada, no se puede pausar', (tester) async {
+    final (c, _, plataforma, reloj) = await arrancar(
+      tester,
+      partida: conGenero,
+    );
+    await empezar(tester);
+    await c.pausar();
+    await pasan(tester, reloj, 3 * min);
+    await abrirJuego(tester, plataforma);
+    final b = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('aviso-pausar')),
+    );
+    expect(b.onPressed, isNull);
+    expect(find.textContaining(Textos.sinPausa), findsWidgets);
+  });
+
+  testWidgets('portada: primero el dibujo solo, después aparece el resto', (
+    tester,
+  ) async {
+    final (c, _, _, _) = await arrancar(
+      tester,
+      partida: conGenero,
+      jugar: false,
+    );
+    double opacidad() => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.byKey(const ValueKey('jugar')),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(opacidad(), 0);
+    // Todavía no se puede tocar lo que no se ve.
+    await tester.tap(find.byKey(const ValueKey('jugar')), warnIfMissed: false);
+    await tester.pump();
+    expect(c.enPortada, isTrue);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(opacidad(), 1);
+    // El cuento que se está jugando, y los créditos.
+    expect(find.text(Textos.seguirConcentrandome), findsOneWidget);
+    expect(find.text(c.motor.aventuras.first.nombre), findsOneWidget);
+    await tocarYEsperar(tester, 'creditos');
+    expect(find.text(Textos.creditosTitulo), findsOneWidget);
+    expect(find.text('v$appVersion'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'jugar');
+
+    // La casita está en todas las pestañas, y al volver no hay que esperar.
+    for (final t in [
+      Textos.tabGramonia,
+      Textos.tabColeccion,
+      Textos.tabHistorias,
+      Textos.tabPerfil,
+    ]) {
+      await tester.tap(find.text(t).last);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('ir-a-portada')).hitTestable(),
+        findsOneWidget,
+      );
+    }
+    await tocar(tester, 'ir-a-portada');
+    await tester.pump();
+    expect(opacidad(), 1);
+  });
+
+  testWidgets('portada: tocando la pantalla aparece enseguida', (tester) async {
+    await arrancar(tester, partida: conGenero, jugar: false);
+    await tester.tapAt(const Offset(100, 200));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('jugar')).hitTestable(), findsOneWidget);
   });
 
   testWidgets('terminar desde el aviso también pregunta dos veces', (
@@ -400,16 +548,11 @@ void main() {
       partida: conGenero,
     );
     await empezar(tester);
-    reloj.t += 12 * min;
-    await tester.pump(const Duration(seconds: 1));
-    plataforma.simularBloqueo(juego);
-    await tester.pumpAndSettle();
-    await tocar(tester, 'aviso-suspender');
-    await tester.pumpAndSettle();
-    await tocar(tester, 'ya-te-vas-terminar');
-    await tester.pumpAndSettle();
-    await tocar(tester, 'seguro-terminar');
-    await tester.pumpAndSettle();
+    await pasan(tester, reloj, 12 * min);
+    await abrirJuego(tester, plataforma);
+    await tocarYEsperar(tester, 'aviso-suspender');
+    await tocarYEsperar(tester, 'ya-te-vas-terminar');
+    await tocarYEsperar(tester, 'seguro-terminar');
     expect(find.text(Textos.suspendidaTexto), findsOneWidget);
     expect(c.partida.inventario.total, 0);
   });
@@ -420,8 +563,7 @@ void main() {
       partida: conGenero.replaceFirst('"descanso":"sin"', '"descanso":"25_5"'),
     );
     await empezar(tester);
-    reloj.t += 5 * min;
-    await tester.pump(const Duration(seconds: 1));
+    await pasan(tester, reloj, 5 * min);
     await tocar(tester, 'descansar');
     await tester.pump();
     expect(find.text(Textos.estadoDescanso), findsOneWidget);
@@ -459,12 +601,10 @@ void main() {
     );
     final (c, _, _, reloj) = await arrancar(tester, partida: casi.encode());
     await empezar(tester);
-    reloj.t += 6 * min;
-    await tester.pump(const Duration(seconds: 1));
+    await pasan(tester, reloj, 6 * min);
     await tester.pumpAndSettle();
     expect(find.text(Textos.aventuraCompleta), findsOneWidget);
-    await tocar(tester, 'genial');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'genial');
 
     // Las cuatro historias del festejo, en orden.
     for (final h in torta.festejo) {
@@ -473,13 +613,11 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('festejo-tocar')));
         await tester.pump();
       }
-      await tocar(tester, 'festejo-seguir');
-      await tester.pumpAndSettle();
+      await tocarYEsperar(tester, 'festejo-seguir');
     }
     // OutlinedText dibuja el título dos veces (contorno y relleno).
     expect(find.text(Textos.festejoTitulo), findsWidgets);
-    await tocar(tester, 'festejo-fin');
-    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'festejo-fin');
     expect(c.motor.fechaCompletada(torta, c.partida.inventario), isNotNull);
     expect(
       c.partida.historiasLeidas,

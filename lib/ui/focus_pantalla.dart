@@ -4,8 +4,6 @@ import '../data/focus_datos.dart';
 import '../data/textos.dart';
 import '../logica/aventura.dart';
 import '../logica/bloqueo.dart';
-import '../logica/genero.dart';
-import '../logica/motor_aventuras.dart';
 import '../logica/sesion.dart';
 import 'apps_pantalla.dart';
 import 'controlador.dart';
@@ -54,11 +52,10 @@ class _Preparar extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _Arriba(
-          c: c,
+        Center(
           child: OutlinedText(
             Textos.focusTitulo,
-            style: tema.textTheme.displaySmall!.copyWith(color: Colors.white),
+            style: tema.textTheme.displaySmall!,
           ),
         ),
         const SizedBox(height: 12),
@@ -239,12 +236,10 @@ String _resumenApps(PreferenciasBloqueo b) =>
     : Textos.appsElegidas(b.bloqueadas.length);
 
 void abrirApps(BuildContext context, Controlador c) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => AppsPantalla(c: c)));
+    abrirPantalla(context, AppsPantalla(c: c));
 
 void abrirPermisos(BuildContext context, Controlador c) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => PermisosPantalla(c: c)));
+    abrirPantalla(context, PermisosPantalla(c: c));
 
 /// Qué se va a juntar en la próxima sesión.
 class _QueJuntamos extends StatelessWidget {
@@ -306,37 +301,12 @@ class _QueJuntamos extends StatelessWidget {
   }
 }
 
-/// La casita para volver a la portada, con algo centrado al lado.
-class _Arriba extends StatelessWidget {
-  const _Arriba({required this.c, required this.child});
-
-  final Controlador c;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      IconButton(
-        key: const ValueKey('ir-a-portada'),
-        tooltip: Textos.irAPortada,
-        icon: const Icon(Icons.home_outlined),
-        onPressed: c.irAPortada,
-      ),
-      Expanded(child: Center(child: child)),
-      // Lo mismo que la casita, para que quede bien al medio.
-      const SizedBox(width: 48),
-    ],
-  );
-}
-
 /// Lista de misiones que se pueden elegir, de todas las aventuras.
 Future<void> elegirMision(BuildContext context, Controlador c) {
   final inv = c.partida.inventario;
   final opciones = <(Aventura, Mision)>[
-    for (final a in c.motor.aventuras)
-      if (c.motor.estado(a, inv)
-          case EstadoAventura.disponible || EstadoAventura.enProgreso)
-        for (final m in c.motor.elegibles(a, inv)) (a, m),
+    for (final a in c.motor.jugables(inv))
+      for (final m in c.motor.elegibles(a, inv)) (a, m),
   ];
   final actual = c.proxima;
   return showModalBottomSheet<void>(
@@ -401,8 +371,7 @@ class _EnCurso extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _Arriba(
-          c: c,
+        Center(
           child: Chip(
             key: const ValueKey('estado'),
             label: Text(
@@ -433,11 +402,7 @@ class _EnCurso extends StatelessWidget {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Dibujo(
-                      'assets/personajes/magali.webp',
-                      size: 90,
-                      icono: Icons.face,
-                    ),
+                    Dibujo(dibujoMagali, size: 90, icono: Icons.face),
                     Text(
                       Textos.reloj(s.focoRestante(t)),
                       key: const ValueKey('reloj'),
@@ -582,7 +547,7 @@ Future<void> confirmarTerminar(BuildContext context, Controlador c) async {
     context,
     clave: 'ya-te-vas',
     dibujo: const Dibujo(
-      'assets/personajes/caperucita_triste.webp',
+      dibujoMagaliTriste,
       size: 200,
       icono: Icons.sentiment_dissatisfied,
     ),
@@ -632,7 +597,3 @@ class _Dato extends StatelessWidget {
     );
   }
 }
-
-/// Texto con el género de quien juega.
-String paraVos(Controlador c, String texto) =>
-    conGenero(texto, c.partida.genero);

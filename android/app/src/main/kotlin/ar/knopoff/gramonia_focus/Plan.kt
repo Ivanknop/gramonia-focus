@@ -26,14 +26,14 @@ object Plan {
         val vigiaCanal: String,
         val vigiaTitulo: String,
         val vigiaTexto: String,
+        val tapaTitulo: String,
+        val tapaTexto: String,
+        val tapaBoton: String,
     ) {
         fun bloqueandoA(ahora: Long) = bloqueos.any { ahora >= it[0] && ahora < it[1] }
 
         /** Si queda algo por bloquear (ahora o después de una pausa). */
         fun faltaBloquear(ahora: Long) = bloqueos.any { it[1] > ahora }
-
-        /** Cuándo termina el bloqueo que está pasando a la hora [ahora]. */
-        fun finDelBloqueo(ahora: Long) = bloqueos.firstOrNull { ahora >= it[0] && ahora < it[1] }?.get(1)
     }
 
     @Volatile private var cacheTexto: String? = null
@@ -69,8 +69,9 @@ object Plan {
             val o = a.getJSONObject(it)
             Aviso(o.getInt("id"), o.getLong("cuando"), o.getString("titulo"), o.getString("texto"))
         }
-        // Un plan de una versión anterior no lo tiene.
+        // Un plan de una versión anterior no los tiene.
         val v = j.optJSONObject("vigia") ?: JSONObject()
+        val tapa = j.optJSONObject("tapa") ?: JSONObject()
         return Datos(
             bloqueos = bloqueos,
             soloElegidas = j.getString("modo") == "soloElegidas",
@@ -81,6 +82,9 @@ object Plan {
             vigiaCanal = v.optString("canal", "Focus"),
             vigiaTitulo = v.optString("titulo", "Gramonia Focus"),
             vigiaTexto = v.optString("texto", ""),
+            tapaTitulo = tapa.optString("titulo", "Gramonia Focus"),
+            tapaTexto = tapa.optString("texto", ""),
+            tapaBoton = tapa.optString("boton", "Gramonia"),
         )
     }
 }

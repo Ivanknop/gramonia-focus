@@ -1,5 +1,58 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logica/game_save.dart';
+import 'tema.dart';
+
+const dibujoMagali = 'assets/personajes/magali.webp';
+const dibujoMagaliTriste = 'assets/personajes/magali_triste.webp';
+
+Future<void> abrirPantalla(BuildContext context, Widget pantalla) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => pantalla));
+
+/// El título de una pestaña, centrado.
+class TituloPestana extends StatelessWidget {
+  const TituloPestana(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: OutlinedText(
+      texto,
+      style: Theme.of(context).textTheme.headlineMedium!,
+    ),
+  );
+}
+
+/// Donde se escribe el nombre de quien juega.
+class CampoNombre extends StatelessWidget {
+  const CampoNombre({
+    super.key,
+    required this.controller,
+    required this.etiqueta,
+    this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String etiqueta;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    maxLength: GameSave.largoNombre,
+    textAlign: TextAlign.center,
+    textCapitalization: TextCapitalization.words,
+    decoration: InputDecoration(
+      labelText: etiqueta,
+      border: const OutlineInputBorder(),
+      counterText: '',
+    ),
+    onChanged: onChanged,
+  );
+}
+
 /// Panel semitransparente con bordes redondeados (como en gramonia-steps).
 class Panel extends StatelessWidget {
   const Panel({

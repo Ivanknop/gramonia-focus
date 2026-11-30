@@ -57,28 +57,44 @@ object Avisos {
     fun mostrar(ctx: Context, intent: Intent) {
         val titulo = intent.getStringExtra(EXTRA_TITULO) ?: return
         val texto = intent.getStringExtra(EXTRA_TEXTO) ?: ""
+        val n = notificacion(
+            ctx,
+            canalId = CANAL_ID,
+            canal = intent.getStringExtra(EXTRA_CANAL) ?: "Focus",
+            importancia = NotificationManager.IMPORTANCE_HIGH,
+            pedido = 0,
+            titulo = titulo,
+            texto = texto,
+        ).setAutoCancel(true).build()
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nombre = intent.getStringExtra(EXTRA_CANAL) ?: "Focus"
-            nm.createNotificationChannel(NotificationChannel(CANAL_ID, nombre, NotificationManager.IMPORTANCE_HIGH))
-        }
+        nm.notify(intent.getIntExtra(EXTRA_ID, 0), n)
+    }
+
+    /** Una notificación que, al tocarla, abre Gramonia. [pedido] distingue sus PendingIntent. */
+    fun notificacion(
+        ctx: Context,
+        canalId: String,
+        canal: String,
+        importancia: Int,
+        pedido: Int,
+        titulo: String,
+        texto: String,
+    ): Notification.Builder {
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(NotificationChannel(canalId, canal, importancia))
+            Notification.Builder(ctx, canalId)
+        } else @Suppress("DEPRECATION") Notification.Builder(ctx)
         val abrir = PendingIntent.getActivity(
-            ctx, 0,
-            Intent(ctx, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(MainActivity.EXTRA_AVISO, true),
+            ctx, pedido,
+            MainActivity.abrir(ctx).putExtra(MainActivity.EXTRA_AVISO, true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CANAL_ID)
-        else @Suppress("DEPRECATION") Notification.Builder(ctx)
-        val n = builder
+        return builder
             .setSmallIcon(R.drawable.ic_notificacion)
             .setContentTitle(titulo)
             .setContentText(texto)
             .setContentIntent(abrir)
-            .setAutoCancel(true)
-            .build()
-        nm.notify(intent.getIntExtra(EXTRA_ID, 0), n)
     }
 }
 

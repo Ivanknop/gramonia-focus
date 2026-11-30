@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gramonia_focus/logica/aventura.dart';
 import 'package:gramonia_focus/logica/inventario.dart';
@@ -230,7 +232,6 @@ void main() {
         ]);
     expect(inv.cantidad('x'), 3);
     expect(inv.primeraVez('x'), 5);
-    expect(inv.ultimaVez('x'), 9);
     expect(inv.primeraVez('y'), isNull);
     expect(inv.distintos, 1);
     expect(inv.total, 3);
@@ -254,7 +255,7 @@ void main() {
     expect(aventuraA.festejo, isEmpty);
   });
 
-  test('proporcional: cada bloque da el porBloque de la misión', () {
+  group('al azar: cada bloque da entre el 3 y el 8 %', () {
     const a = Aventura(
       id: 'p',
       nombre: '',
@@ -277,7 +278,6 @@ void main() {
           descripcion: '',
           objetoId: 'h',
           necesarios: 1000,
-          porBloque: 100,
         ),
         Mision(
           id: 'mv',
@@ -285,7 +285,6 @@ void main() {
           descripcion: '',
           objetoId: 'v',
           necesarios: 49,
-          porBloque: 5,
         ),
       ],
       historias: [],
@@ -299,27 +298,58 @@ void main() {
       misionId: 'mh',
       config: ConfigSesion.minutos(minutos: minutos, porcentajePausa: 10),
     ).iniciar(t0);
-    // 25 min = 5 bloques = 500 huevos.
-    expect(
-      m.recompensas(de('1', 25), const Inventario(), despues).single.cantidad,
-      500,
-    );
-    // 60 min = 12 bloques: 10 completan los huevos, sobran 2 → 10 velas.
-    final r = m.recompensas(de('2', 60), const Inventario(), despues);
-    expect(
-      [for (final o in r) (o.objetoId, o.cantidad)],
-      [('h', 1000), ('v', 10)],
-    );
-    // El último bloque no pasa de lo necesario: 49, no 50.
-    final inv = const Inventario().sumar(
-      m.recompensas(de('3', 100), const Inventario(), despues),
-    );
-    expect(inv.cantidad('v'), 49);
-    expect(m.minutosTotales(a), 100);
+    int huevos(String id, int minutos) => m
+        .recompensas(de(id, minutos), const Inventario(), despues)
+        .first
+        .cantidad;
+
+    test('un bloque, siempre dentro del rango y no siempre lo mismo', () {
+      final vistos = {for (var i = 0; i < 2000; i++) huevos('$t0-$i', 5)};
+      expect(vistos.reduce(math.min), greaterThanOrEqualTo(30));
+      expect(vistos.reduce(math.max), lessThanOrEqualTo(80));
+      // Salen también los dos extremos.
+      expect(vistos, containsAll([30, 80]));
+    });
+
+    test('varios bloques se suman, cada uno con su azar', () {
+      for (var i = 0; i < 200; i++) {
+        expect(huevos('s$i', 25), inInclusiveRange(5 * 30, 5 * 80));
+      }
+    });
+
+    test('la misma sesión da siempre lo mismo', () {
+      expect(huevos('igual', 25), huevos('igual', 25));
+    });
+
+    test('lo que sobra pasa a la otra misión, sin pasarse nunca', () {
+      final r = m.recompensas(de('3', 1000), const Inventario(), despues);
+      expect(
+        [for (final o in r) (o.objetoId, o.cantidad)],
+        [('h', 1000), ('v', 49)],
+      );
+    });
+
+    test('con números chicos, enteros dentro del rango y al menos 1', () {
+      const r = ReglaRecompensa();
+      expect(r.rango(1000), (30, 80));
+      expect(r.rango(49), (2, 3));
+      expect(r.rango(4), (1, 1));
+    });
+
+    test('tiempo estimado', () {
+      // 1000 / 55 → 19 bloques; 49 / 2,5 → 20 bloques.
+      expect(m.minutosEstimados(a), 39 * 5);
+    });
   });
 
   test('el primer cuento es la primera historia que se abre al empezar', () {
-    expect(motor.primerCuento!.$2.id, 'h0');
+    expect(motor.primerCuento()!.$2.id, 'h0');
+    expect(motor.primerCuento('a')!.$2.id, 'h0');
+    expect(motor.primerCuento('no existe')!.$2.id, 'h0');
+  });
+
+  test('se puede elegir cualquier aventura que no espere a otra', () {
+    expect(motor.jugables(const Inventario()).map((a) => a.id), ['a']);
   });
 
   test('miles', () {

@@ -23,6 +23,12 @@ String planNativo(Sesion? s, PreferenciasBloqueo bloqueo, int ahora) {
       'titulo': Textos.vigiaTitulo,
       'texto': Textos.vigiaTexto,
     },
+    // Lo que cubre la app que descansa hasta que aparece Gramonia.
+    'tapa': {
+      'titulo': Textos.tapaTitulo,
+      'texto': Textos.tapaTexto,
+      'boton': Textos.tapaBoton,
+    },
   });
 }
 

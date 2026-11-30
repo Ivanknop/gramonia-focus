@@ -1,6 +1,6 @@
 /// Reglas del bloqueo de apps (Dart puro). Es un módulo aparte: el
-/// temporizador solo le pasa los intervalos de foco; qué apps se bloquean se
-/// decide acá y en `android/.../Bloqueo.kt`.
+/// temporizador solo le pasa los intervalos de foco. Acá se arman las listas; si
+/// una app se bloquea lo decide `android/.../Bloqueo.kt`.
 library;
 
 import 'clasificacion.dart';
@@ -33,26 +33,23 @@ class PreferenciasBloqueo {
   /// clasificación automática no las toca más.
   final Set<String> aMano;
 
-  /// Si con esta configuración se bloquea [paquete]. Las [siempreLibres]
-  /// (teléfono, Ajustes, Gramonia…) nunca se bloquean.
-  bool bloquea(String paquete, {Set<String> siempreLibres = const {}}) {
-    if (siempreLibres.contains(paquete)) return false;
-    return switch (modo) {
-      ModoLista.soloElegidas => bloqueadas.contains(paquete),
-      ModoLista.todasMenosPermitidas => !permitidas.contains(paquete),
-    };
-  }
-
   /// Si hay algo para bloquear.
   bool get tieneAlgo =>
       modo == ModoLista.todasMenosPermitidas || bloqueadas.isNotEmpty;
 
-  PreferenciasBloqueo conModo(ModoLista m) => PreferenciasBloqueo(
-    modo: m,
-    bloqueadas: bloqueadas,
-    permitidas: permitidas,
-    aMano: aMano,
+  PreferenciasBloqueo _con({
+    ModoLista? modo,
+    Set<String>? bloqueadas,
+    Set<String>? permitidas,
+    Set<String>? aMano,
+  }) => PreferenciasBloqueo(
+    modo: modo ?? this.modo,
+    bloqueadas: bloqueadas ?? this.bloqueadas,
+    permitidas: permitidas ?? this.permitidas,
+    aMano: aMano ?? this.aMano,
   );
+
+  PreferenciasBloqueo conModo(ModoLista m) => _con(modo: m);
 
   /// La lista de permitidas, armada sola según el grupo de cada app
   /// instalada. Lo cambiado a mano y lo que no está en [grupos] queda igual.
@@ -67,13 +64,7 @@ class PreferenciasBloqueo {
               : nuevas.remove(paquete)) ||
           cambio;
     }
-    if (!cambio) return this;
-    return PreferenciasBloqueo(
-      modo: modo,
-      bloqueadas: bloqueadas,
-      permitidas: nuevas,
-      aMano: aMano,
-    );
+    return cambio ? _con(permitidas: nuevas) : this;
   }
 
   /// Activa o desactiva una app en la lista del modo actual.
@@ -81,15 +72,8 @@ class PreferenciasBloqueo {
     Set<String> cambiar(Set<String> s) =>
         s.contains(paquete) ? ({...s}..remove(paquete)) : {...s, paquete};
     return switch (modo) {
-      ModoLista.soloElegidas => PreferenciasBloqueo(
-        modo: modo,
-        bloqueadas: cambiar(bloqueadas),
-        permitidas: permitidas,
-        aMano: aMano,
-      ),
-      ModoLista.todasMenosPermitidas => PreferenciasBloqueo(
-        modo: modo,
-        bloqueadas: bloqueadas,
+      ModoLista.soloElegidas => _con(bloqueadas: cambiar(bloqueadas)),
+      ModoLista.todasMenosPermitidas => _con(
         permitidas: cambiar(permitidas),
         aMano: {...aMano, paquete},
       ),

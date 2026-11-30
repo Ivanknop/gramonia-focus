@@ -5,7 +5,6 @@ import '../logica/aventura.dart';
 import '../logica/motor_aventuras.dart';
 import 'controlador.dart';
 import 'festejo_pantalla.dart';
-import 'tema.dart';
 import 'widgets.dart';
 
 String textoEstado(EstadoAventura e) => switch (e) {
@@ -32,24 +31,14 @@ class GramoniaPantalla extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Center(
-                child: OutlinedText(
-                  Textos.gramoniaTitulo,
-                  style: tema.textTheme.headlineMedium!.copyWith(
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+              const TituloPestana(Textos.gramoniaTitulo),
               const SizedBox(height: 16),
               for (final a in c.motor.aventuras)
                 Card(
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => AventuraPantalla(c: c, a: a),
-                      ),
-                    ),
+                    onTap: () =>
+                        abrirPantalla(context, AventuraPantalla(c: c, a: a)),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -147,9 +136,7 @@ class AventuraPantalla extends StatelessWidget {
                   a: a,
                   m: m,
                   elegida: elegida == m.id,
-                  jugable:
-                      estado == EstadoAventura.disponible ||
-                      estado == EstadoAventura.enProgreso,
+                  jugable: c.motor.jugable(a, inv),
                 ),
               const SizedBox(height: 16),
               Text(

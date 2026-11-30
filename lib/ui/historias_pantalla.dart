@@ -4,7 +4,6 @@ import '../data/textos.dart';
 import '../logica/aventura.dart';
 import '../logica/genero.dart';
 import 'controlador.dart';
-import 'tema.dart';
 import 'widgets.dart';
 
 /// Pestaña Historias: cada aventura es un cuento en partes, que se abren al
@@ -28,14 +27,7 @@ class HistoriasPantalla extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Center(
-                child: OutlinedText(
-                  Textos.historiasTitulo,
-                  style: tema.textTheme.headlineMedium!.copyWith(
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+              const TituloPestana(Textos.historiasTitulo),
               const SizedBox(height: 12),
               if (abiertas.isEmpty)
                 const Text(Textos.historiasVacias, textAlign: TextAlign.center),
@@ -134,11 +126,7 @@ class _Parte extends StatelessWidget {
           ? InkWell(
               onTap: () {
                 c.marcarLeida(h.id);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => HistoriaPantalla(c: c, a: a, h: h),
-                  ),
-                );
+                abrirPantalla(context, HistoriaPantalla(c: c, a: a, h: h));
               },
               child: contenido,
             )

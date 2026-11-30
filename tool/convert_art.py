@@ -8,14 +8,11 @@ juego.
 - arte/objetos/<id>.jpeg     -> assets/objetos/<id>.webp     (256×256)
 - arte/personajes/<id>.jpeg  -> assets/personajes/<id>.webp  (512×512)
 - arte/personajes/<id>.gif   -> assets/personajes/<id>.webp  (animado, 512×512)
-- arte/lugares/<etapa>.gif   -> assets/places/<etapa>.webp   (animado, pantalla
-  de llegada; el nombre es el id de la etapa, por ejemplo puerto.gif)
 
 Saca el fondo blanco solo en la zona clara que toca el borde (lo blanco de
 adentro del dibujo queda), y deja el brillo de alrededor semitransparente.
 En los personajes animados el fondo se saca cuadro por cuadro, y todos los
-cuadros se recortan igual para que el dibujo no salte. Los lugares quedan con
-su fondo (ocupan toda la pantalla).
+cuadros se recortan igual para que el dibujo no salte.
 Necesita: python3-pil, python3-numpy, python3-scipy y cwebp (paquete webp).
 """
 
@@ -41,7 +38,6 @@ QUALITY = '82'
 ANIM_QUALITY = 75
 ANIM_SIZE = 384  # Los animados se ven chicos: con esto alcanza y pesan menos.
 SPECK = 60  # Manchitas sueltas de menos píxeles que esto (ruido del GIF).
-PLACE_WIDTH = 1080  # Ancho de las pantallas de llegada.
 
 
 def remove_white(img: Image.Image) -> Image.Image:
@@ -129,16 +125,6 @@ def convert_animated_character(src: Path, dst: Path, size: int) -> None:
     save_animation(out, [d for _, d in clips], dst)
 
 
-def convert_place(src: Path, dst: Path) -> None:
-    clips = frames(src)
-    out = []
-    for f, _ in clips:
-        scale = min(1.0, PLACE_WIDTH / f.width)
-        size = (round(f.width * scale), round(f.height * scale))
-        out.append(f.convert('RGB').resize(size, Image.LANCZOS))
-    save_animation(out, [d for _, d in clips], dst)
-
-
 def convert(src: Path, dst: Path, size: int) -> None:
     img = Image.open(src)
     img.thumbnail((WORK_SIZE, WORK_SIZE), Image.LANCZOS)
@@ -171,17 +157,6 @@ def main() -> None:
                 continue
             dst = dst_dir / f'{src.stem}.webp'
             convert_animated_character(src, dst, size)
-            done(dst)
-
-    places = ROOT / 'arte/lugares'
-    if places.is_dir():
-        dst_dir = ROOT / 'assets/places'
-        dst_dir.mkdir(parents=True, exist_ok=True)
-        for src in sorted(places.glob('*.gif')):
-            if only and src.stem not in only:
-                continue
-            dst = dst_dir / f'{src.stem}.webp'
-            convert_place(src, dst)
             done(dst)
 
 

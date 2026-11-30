@@ -3,24 +3,20 @@ import 'package:gramonia_focus/logica/bloqueo.dart';
 
 void main() {
   test('solo las elegidas', () {
+    expect(const PreferenciasBloqueo().tieneAlgo, isFalse);
     final p = const PreferenciasBloqueo().alternar('yt');
-    expect(p.bloquea('yt'), isTrue);
-    expect(p.bloquea('mapa'), isFalse);
-    expect(p.alternar('yt').bloquea('yt'), isFalse);
+    expect(p.bloqueadas, {'yt'});
+    expect(p.tieneAlgo, isTrue);
+    expect(p.alternar('yt').bloqueadas, isEmpty);
   });
 
   test('todas menos las permitidas', () {
     final p = const PreferenciasBloqueo()
         .conModo(ModoLista.todasMenosPermitidas)
         .alternar('mapa');
-    expect(p.bloquea('yt'), isTrue);
-    expect(p.bloquea('mapa'), isFalse);
+    expect(p.permitidas, {'mapa'});
+    expect(p.aMano, {'mapa'});
     expect(p.tieneAlgo, isTrue);
-  });
-
-  test('las siempre libres nunca se bloquean', () {
-    final p = const PreferenciasBloqueo(modo: ModoLista.todasMenosPermitidas);
-    expect(p.bloquea('telefono', siempreLibres: {'telefono'}), isFalse);
   });
 
   test('cada modo recuerda su lista', () {

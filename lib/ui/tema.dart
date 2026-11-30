@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// El azul de la noche: portada, pregunta de pausa y arranque. En Android está
+/// en `launch_background.xml` y en `Tapa.kt`.
+const azulNoche = Color(0xFF12324A);
+
 /// Tipografía de títulos: logo, lugares, "Continuará...".
 const titleFont = 'LuckiestGuy';
 
@@ -62,7 +66,7 @@ ThemeData gameTheme() {
   );
 }
 
-/// Texto con contorno y sombra suave, para que los títulos se lean sobre
+/// Texto blanco con contorno y sombra suave, para que los títulos se lean sobre
 /// las ilustraciones.
 class OutlinedText extends StatelessWidget {
   const OutlinedText(
@@ -102,7 +106,11 @@ class OutlinedText extends StatelessWidget {
               ..color = strokeColor,
           ),
         ),
-        Text(text, textAlign: textAlign, style: style),
+        Text(
+          text,
+          textAlign: textAlign,
+          style: style.copyWith(color: Colors.white),
+        ),
       ],
     );
   }

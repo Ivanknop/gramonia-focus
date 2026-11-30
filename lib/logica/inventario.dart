@@ -78,14 +78,6 @@ class Inventario {
     return null;
   }
 
-  int? ultimaVez(String objetoId) {
-    int? f;
-    for (final o in registro) {
-      if (o.objetoId == objetoId && o.cantidad > 0) f = o.fecha;
-    }
-    return f;
-  }
-
   /// Objetos distintos conseguidos.
   int get distintos => {
     for (final o in registro)

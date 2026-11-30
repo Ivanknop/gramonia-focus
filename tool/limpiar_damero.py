@@ -27,6 +27,8 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 TAMANO = {'objetos': 256, 'personajes': 512}
+# El premio final se ve grande: va a más tamaño que los otros objetos.
+TAMANO_PROPIO = {'torta_final': 512}
 TOL = 8  # Margen por debajo del gris oscuro del damero.
 SAT = 12  # Los cuadritos no tienen color.
 PADDING = 0.04
@@ -67,7 +69,7 @@ def limpiar(src: Path) -> Path:
     rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
     carpeta = src.parent.name
     dst = ROOT / 'assets' / carpeta / f'{src.stem}.webp'
-    img = cuadrado(Image.fromarray(rgba, 'RGBA'), TAMANO[carpeta])
+    img = cuadrado(Image.fromarray(rgba, 'RGBA'), TAMANO_PROPIO.get(src.stem, TAMANO[carpeta]))
     with tempfile.NamedTemporaryFile(suffix='.png') as tmp:
         img.save(tmp.name)
         subprocess.run(

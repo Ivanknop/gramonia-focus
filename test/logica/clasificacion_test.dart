@@ -95,7 +95,7 @@ void main() {
     b = b.alternar('chat').alternar('mapa');
     b = PreferenciasBloqueo.fromJson(b.toJson()).conAutomaticas(grupos);
     expect(b.permitidas, {'notas', 'chat'});
-    expect(b.bloquea('mapa'), isTrue);
+    expect(b.permitidas, isNot(contains('mapa')));
     // Una app nueva se suma sola.
     b = b.conAutomaticas({...grupos, 'banco': GrupoApp.permitida});
     expect(b.permitidas, {'notas', 'chat', 'banco'});

@@ -5,6 +5,8 @@
 /// motor, el inventario y las pantallas no cambian.
 library;
 
+import 'dart:math';
+
 /// Quién habla en una línea de historia. Los ids de personajes son los de
 /// `canon/universo/personajes.md` (y el nombre del dibujo en
 /// `assets/personajes/`).
@@ -102,14 +104,7 @@ class Mision {
     this.personajes = const [],
     this.requiere = const [],
     this.esFinal = false,
-    this.porBloque = 1,
   });
-
-  /// Cuánto da cada bloque de concentración (ver [ReglaRecompensa]).
-  final int porBloque;
-
-  /// Bloques que hacen falta para completarla.
-  int get bloques => (necesarios + porBloque - 1) ~/ porBloque;
 
   final String id;
   final String titulo;
@@ -133,17 +128,37 @@ class Mision {
 
 /// Cómo se reparte la recompensa: por bloques de concentración.
 ///
-/// Cada [minutosPorBloque] minutos de foco son un bloque. Cada bloque da a la
-/// misión su `porBloque` (entre el 5 y el 10 % de lo que pide, decidido por
-/// Iván): así cada misión lleva entre 10 y 20 bloques, sin importar si pide
-/// 49 pisos o 18.000 huevos.
+/// Cada [minutosPorBloque] minutos de foco son un bloque. Cada bloque da al
+/// azar entre [porcentajeMinimo] y [porcentajeMaximo] de lo que pide la misión
+/// (del 3 al 8 %, decidido por Iván): así todas llevan un tiempo parecido, sin
+/// importar si piden 49 pisos o 18.000 huevos.
 class ReglaRecompensa {
   const ReglaRecompensa({
     this.minutosPorBloque = 5,
     this.minimoAlCompletar = 1,
+    this.porcentajeMinimo = 3,
+    this.porcentajeMaximo = 8,
   });
 
   final int minutosPorBloque;
+  final int porcentajeMinimo;
+  final int porcentajeMaximo;
+
+  /// Lo menos y lo más que puede dar un bloque a una misión que pide
+  /// [necesarios]. Siempre números enteros dentro del porcentaje, y al
+  /// menos 1 (si pide muy poquito).
+  (int, int) rango(int necesarios) {
+    final minimo = (necesarios * porcentajeMinimo / 100).ceil();
+    final maximo = necesarios * porcentajeMaximo ~/ 100;
+    final m = minimo < 1 ? 1 : minimo;
+    return (m, maximo < m ? m : maximo);
+  }
+
+  /// Lo que da un bloque.
+  int porBloque(int necesarios, Random azar) {
+    final (minimo, maximo) = rango(necesarios);
+    return minimo + azar.nextInt(maximo - minimo + 1);
+  }
 
   /// Una sesión completa da al menos estos bloques, aunque haya sido corta.
   final int minimoAlCompletar;

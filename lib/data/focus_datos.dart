@@ -2,6 +2,11 @@
 /// cambia la lógica.
 library;
 
+/// La portada: cuánto se ve solo el dibujo, y cuánto tardan en aparecer el
+/// título y los botones (decidido por Iván: 1 segundo, y después despacio).
+const portadaEspera = Duration(seconds: 1);
+const portadaAparece = Duration(milliseconds: 2500);
+
 /// Duraciones sugeridas (minutos), los botones rápidos de la pantalla Focus.
 const duracionesSugeridas = [10, 15, 25, 45, 60];
 

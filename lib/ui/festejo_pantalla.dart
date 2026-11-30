@@ -96,9 +96,7 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
             Center(
               child: OutlinedText(
                 Textos.festejoTitulo,
-                style: tema.textTheme.displaySmall!.copyWith(
-                  color: Colors.white,
-                ),
+                style: tema.textTheme.displaySmall!,
               ),
             ),
             const SizedBox(height: 16),
@@ -134,8 +132,4 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
 }
 
 Future<void> abrirFestejo(BuildContext context, Controlador c, Aventura a) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FestejoPantalla(c: c, a: a),
-      ),
-    );
+    abrirPantalla(context, FestejoPantalla(c: c, a: a));

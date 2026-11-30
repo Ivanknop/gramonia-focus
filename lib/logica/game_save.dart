@@ -40,6 +40,7 @@ class GameSave {
   const GameSave({
     required this.focus,
     this.genero,
+    this.nombre = '',
     this.sesionActual,
     this.historial = const [],
     this.inventario = const Inventario(),
@@ -57,10 +58,17 @@ class GameSave {
   ///   torta).
   /// - 2: un solo modo de focus, primer cuento, música y apps cambiadas a
   ///   mano.
-  static const int version = 2;
+  /// - 3: el nombre de quien juega (opcional).
+  static const int version = 3;
+
+  /// Letras que puede tener el nombre.
+  static const int largoNombre = 20;
 
   /// Chico, chica o "prefiero no decir". Null: todavía no se preguntó.
   final Genero? genero;
+
+  /// Cómo se llama quien juega. Vacío: no lo dijo. Queda solo en el celular.
+  final String nombre;
   final PreferenciasFocus focus;
 
   /// La sesión en curso (o recién terminada, todavía sin cerrar).
@@ -84,6 +92,7 @@ class GameSave {
 
   GameSave copyWith({
     Genero? genero,
+    String? nombre,
     PreferenciasFocus? focus,
     Sesion? sesionActual,
     bool sinSesion = false,
@@ -97,6 +106,7 @@ class GameSave {
     bool? musica,
   }) => GameSave(
     genero: genero ?? this.genero,
+    nombre: nombre ?? this.nombre,
     focus: focus ?? this.focus,
     sesionActual: sinSesion ? null : (sesionActual ?? this.sesionActual),
     historial: historial ?? this.historial,
@@ -129,7 +139,7 @@ class GameSave {
 
   String encode() => jsonEncode({
     'version': version,
-    'jugador': {'genero': genero?.name},
+    'jugador': {'genero': genero?.name, 'nombre': nombre},
     'focus': focus.toJson(),
     'sesionActual': sesionActual?.toJson(),
     'historial': [for (final s in historial) s.toJson()],
@@ -159,8 +169,10 @@ class GameSave {
     // - quien ya jugaba no vuelve a empezar por el primer cuento.
     // - las permitidas que había se eligieron a mano (ver
     //   PreferenciasBloqueo.fromJson).
+    // De la 2 a la 3: sin nombre, queda vacío (se puede poner en Perfil).
     return GameSave(
       genero: genero,
+      nombre: _try(() => (j['jugador'] as Map)['nombre'] as String) ?? '',
       primerCuentoVisto:
           _try(() => j['primerCuentoVisto'] as bool) ??
           (version < 2 && genero != null),

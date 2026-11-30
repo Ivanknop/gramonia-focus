@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gramonia_focus/data/aventuras.dart';
 import 'package:gramonia_focus/data/focus_datos.dart';
@@ -77,6 +79,17 @@ void main() {
     );
   });
 
+  test('los dibujos del premio y de Magalí triste están', () {
+    final torta = motorAventuras.aventura('torta_rocanon')!;
+    for (final f in [
+      torta.premio!.imagen!,
+      'assets/personajes/magali_triste.webp',
+      'assets/fondos/portada.webp',
+    ]) {
+      expect(File(f).existsSync(), isTrue, reason: f);
+    }
+  });
+
   test('opciones de descanso con ids únicos', () {
     final ids = opcionesDescanso.map((o) => o.id).toList();
     expect(ids.toSet(), hasLength(ids.length));
@@ -100,11 +113,16 @@ void main() {
     ]);
     expect(torta.premio, isNotNull);
     // Tiempo total de concentración de la aventura completa.
-    expect(motorAventuras.minutosTotales(torta), 650);
-    // Cada bloque de 5 minutos da entre el 5 y el 10 % de cada misión.
+    expect(motorAventuras.minutosEstimados(torta), inInclusiveRange(900, 1000));
+    expect(torta.premio!.id, 'torta_gigante');
+    // Cada bloque de 5 minutos da entre el 3 y el 8 % de cada misión.
+    expect(torta.recompensa.minutosPorBloque, 5);
     for (final m in torta.misiones) {
-      final pct = m.porBloque / m.necesarios;
-      expect(pct, inInclusiveRange(0.05, 0.105), reason: m.id);
+      final (minimo, maximo) = torta.recompensa.rango(m.necesarios);
+      expect(minimo, lessThan(maximo), reason: m.id);
+      for (final n in [minimo, maximo]) {
+        expect(n / m.necesarios, inInclusiveRange(0.03, 0.08), reason: m.id);
+      }
     }
   });
 }

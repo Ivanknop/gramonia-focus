@@ -290,7 +290,7 @@ class Sesion {
 
   Sesion iniciar(int ahora) {
     assert(tramos.isEmpty, 'La sesión ya empezó');
-    return _con(_proyectar(config, ahora, 0, desfaseMs));
+    return _copia(tramos: _proyectar(config, ahora, 0, desfaseMs));
   }
 
   /// Pausa hasta agotar lo que queda de pausa. Si quien juega no reanuda,
@@ -299,11 +299,13 @@ class Sesion {
     if (!puedePausar(ahora)) return this;
     final hecho = focoHecho(ahora);
     final fin = ahora + pausaDisponible(ahora);
-    return _con([
-      ..._cortar(ahora),
-      Tramo(TipoTramo.pausa, ahora, fin),
-      ..._proyectar(config, fin, hecho, desfaseMs),
-    ]);
+    return _copia(
+      tramos: [
+        ..._cortar(ahora),
+        Tramo(TipoTramo.pausa, ahora, fin),
+        ..._proyectar(config, fin, hecho, desfaseMs),
+      ],
+    );
   }
 
   /// Empieza el descanso programado ahora, sin esperar. El próximo llega un
@@ -327,10 +329,12 @@ class Sesion {
     final e = estado(ahora);
     if (e != EstadoSesion.pausada && e != EstadoSesion.descanso) return this;
     final hecho = focoHecho(ahora);
-    return _con([
-      ..._cortar(ahora),
-      ..._proyectar(config, ahora, hecho, desfaseMs),
-    ]);
+    return _copia(
+      tramos: [
+        ..._cortar(ahora),
+        ..._proyectar(config, ahora, hecho, desfaseMs),
+      ],
+    );
   }
 
   /// Si terminar ahora pierde lo juntado en esta sesión. Siempre, salvo en
@@ -348,10 +352,6 @@ class Sesion {
     );
   }
 
-  /// Elige otra misión (solo mientras no terminó).
-  Sesion paraMision(String? aventuraId, String? misionId) =>
-      _copia(aventuraId: aventuraId, misionId: misionId);
-
   /// Lo que ya pasó del plan, cortado en [ahora].
   List<Tramo> _cortar(int ahora) => [
     for (final t in tramos)
@@ -359,15 +359,11 @@ class Sesion {
         Tramo(t.tipo, t.desde, t.hasta < ahora ? t.hasta : ahora),
   ];
 
-  Sesion _con(List<Tramo> nuevos) => _copia(tramos: nuevos);
-
   /// Una copia con cambios. Los tramos vacíos se sacan.
   Sesion _copia({
     List<Tramo>? tramos,
     int? cortadaEn,
     int? desfaseMs,
-    String? aventuraId,
-    String? misionId,
     bool? sinPremio,
   }) => Sesion(
     id: id,
@@ -378,8 +374,8 @@ class Sesion {
         if (t.largo > 0) t,
     ],
     cortadaEn: cortadaEn ?? this.cortadaEn,
-    aventuraId: aventuraId ?? this.aventuraId,
-    misionId: misionId ?? this.misionId,
+    aventuraId: aventuraId,
+    misionId: misionId,
     minimoParaContarMs: minimoParaContarMs,
     desfaseMs: desfaseMs ?? this.desfaseMs,
     sinPremio: sinPremio ?? this.sinPremio,

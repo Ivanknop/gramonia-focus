@@ -66,9 +66,14 @@ class MotorAventuras {
   }
 
   /// Progreso de 0 a 1: unidades juntadas sobre unidades necesarias.
-  double progreso(Aventura a, Inventario inv) {
+  double progreso(Aventura a, Inventario inv) => _progreso([a], inv);
+
+  /// Progreso de todas las aventuras juntas, de 0 a 1.
+  double progresoGeneral(Inventario inv) => _progreso(aventuras, inv);
+
+  double _progreso(List<Aventura> cuales, Inventario inv) {
     var hecho = 0, total = 0;
-    for (final m in a.misiones) {
+    for (final m in cuales.expand((a) => a.misiones)) {
       hecho += juntado(m, inv);
       total += m.necesarios;
     }
@@ -86,21 +91,15 @@ class MotorAventuras {
     return f;
   }
 
-  /// Minutos de concentración que pide la aventura completa.
-  int minutosTotales(Aventura a) =>
-      a.misiones.fold(0, (n, m) => n + m.bloques) *
-      a.recompensa.minutosPorBloque;
-
-  /// Progreso de todas las aventuras juntas, de 0 a 1.
-  double progresoGeneral(Inventario inv) {
-    var hecho = 0, total = 0;
-    for (final a in aventuras) {
-      for (final m in a.misiones) {
-        hecho += juntado(m, inv);
-        total += m.necesarios;
-      }
+  /// Minutos de concentración que pide la aventura completa, más o menos:
+  /// con cada bloque en el medio de su rango (lo que da es al azar).
+  int minutosEstimados(Aventura a) {
+    var bloques = 0;
+    for (final m in a.misiones) {
+      final (minimo, maximo) = a.recompensa.rango(m.necesarios);
+      bloques += (m.necesarios * 2 / (minimo + maximo)).ceil();
     }
-    return total == 0 ? 0 : hecho / total;
+    return bloques * a.recompensa.minutosPorBloque;
   }
 
   /// La aventura y misión que se proponen para la próxima sesión: la elegida
@@ -111,7 +110,7 @@ class MotorAventuras {
     String? misionId,
   }) {
     final elegida = aventura(aventuraId);
-    if (elegida != null && _jugable(elegida, inv)) {
+    if (elegida != null && jugable(elegida, inv)) {
       final libres = elegibles(elegida, inv);
       for (final m in libres) {
         if (m.id == misionId) return (elegida, m);
@@ -119,14 +118,21 @@ class MotorAventuras {
       if (libres.isNotEmpty) return (elegida, libres.first);
     }
     for (final a in aventuras) {
-      if (!_jugable(a, inv)) continue;
+      if (!jugable(a, inv)) continue;
       final libres = elegibles(a, inv);
       if (libres.isNotEmpty) return (a, libres.first);
     }
     return null;
   }
 
-  bool _jugable(Aventura a, Inventario inv) {
+  /// Las aventuras que se pueden jugar ahora.
+  List<Aventura> jugables(Inventario inv) => [
+    for (final a in aventuras)
+      if (jugable(a, inv)) a,
+  ];
+
+  /// Se puede jugar ahora: abierta y sin completar.
+  bool jugable(Aventura a, Inventario inv) {
     final e = estado(a, inv);
     return e == EstadoAventura.disponible || e == EstadoAventura.enProgreso;
   }
@@ -155,37 +161,48 @@ class MotorAventuras {
       completada: estado == EstadoSesion.completada,
     );
 
-    // Se reparte por bloques: cada misión recibe su `porBloque` por cada uno.
-    // Los bloques que sobran pasan a la misión siguiente.
+    // Se reparte por bloques: cada uno da al azar un porcentaje de lo que pide
+    // la misión. Los bloques que sobran pasan a la misión siguiente. El azar
+    // sale del id de la sesión: si se calcula dos veces, da lo mismo.
+    final azar = math.Random(_semilla(s.id));
     final dadas = <Otorgamiento>[];
     var simulado = inv;
     Mision? m = primera;
     while (quedan > 0 && m != null) {
       final cabe = m.necesarios - juntado(m, simulado);
-      final usados = math.min(quedan, (cabe + m.porBloque - 1) ~/ m.porBloque);
+      var cantidad = 0;
+      while (quedan > 0 && cantidad < cabe) {
+        cantidad += a.recompensa.porBloque(m.necesarios, azar);
+        quedan--;
+      }
       final o = Otorgamiento(
         sesionId: s.id,
         aventuraId: a.id,
         misionId: m.id,
         objetoId: m.objetoId,
-        cantidad: math.min(cabe, usados * m.porBloque),
+        cantidad: math.min(cabe, cantidad),
         fecha: ahora,
       );
       dadas.add(o);
       // Simula sin el control de sesión repetida, para seguir repartiendo.
       simulado = Inventario([...simulado.registro, o]);
-      quedan -= usados;
       final libres = elegibles(a, simulado);
       m = libres.isEmpty ? null : libres.first;
     }
     return dadas;
   }
 
+  /// Un número fijo para cada id de sesión.
+  static int _semilla(String id) =>
+      id.codeUnits.fold(17, (n, c) => (n * 31 + c) & 0x7fffffff);
+
   // ── Historias ──────────────────────────────────────────────────────────
 
-  /// El cuento del principio: la primera historia que se abre al empezar.
-  (Aventura, Historia)? get primerCuento {
-    for (final a in aventuras) {
+  /// El cuento del principio de la aventura elegida (si no hay elegida, de la
+  /// primera): la historia que se abre al empezar.
+  (Aventura, Historia)? primerCuento([String? aventuraId]) {
+    final elegida = aventura(aventuraId);
+    for (final a in [?elegida, ...aventuras]) {
       for (final h in a.historias) {
         if (h.desbloqueo is AlEmpezar) return (a, h);
       }

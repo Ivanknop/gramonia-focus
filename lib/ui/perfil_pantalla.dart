@@ -6,8 +6,9 @@ import '../logica/estadisticas.dart';
 import '../logica/genero.dart';
 import '../logica/sesion.dart';
 import 'controlador.dart';
+import 'creditos_pantalla.dart';
 import 'focus_pantalla.dart';
-import 'tema.dart';
+import 'widgets.dart';
 
 /// Pestaña Perfil: estadísticas, historial y ajustes.
 class PerfilPantalla extends StatelessWidget {
@@ -38,20 +39,13 @@ class PerfilPantalla extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Center(
-                child: OutlinedText(
-                  Textos.perfilTitulo,
-                  style: tema.textTheme.headlineMedium!.copyWith(
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+              const TituloPestana(Textos.perfilTitulo),
               const SizedBox(height: 12),
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 2.2,
+                childAspectRatio: 1.6,
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
                 children: [
@@ -75,6 +69,8 @@ class PerfilPantalla extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              _Nombre(c: c),
+              const SizedBox(height: 16),
               Text(
                 Textos.comoTeHablo,
                 textAlign: TextAlign.center,
@@ -82,19 +78,9 @@ class PerfilPantalla extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               SegmentedButton<Genero>(
-                segments: const [
-                  ButtonSegment(
-                    value: Genero.chico,
-                    label: Text(Textos.generoChico),
-                  ),
-                  ButtonSegment(
-                    value: Genero.chica,
-                    label: Text(Textos.generoChica),
-                  ),
-                  ButtonSegment(
-                    value: Genero.neutro,
-                    label: Text(Textos.generoNeutro),
-                  ),
+                segments: [
+                  for (final g in Genero.values)
+                    ButtonSegment(value: g, label: Text(Textos.genero(g))),
                 ],
                 selected: {?g.genero},
                 emptySelectionAllowed: true,
@@ -162,18 +148,15 @@ class PerfilPantalla extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 16),
-              const Text(Textos.creditos, textAlign: TextAlign.center),
+              TextButton(
+                key: const ValueKey('perfil-creditos'),
+                onPressed: () => abrirCreditos(context),
+                child: const Text(Textos.creditosBoton),
+              ),
               Text(
                 Textos.versionLabel(appVersion),
                 textAlign: TextAlign.center,
                 style: tema.textTheme.bodySmall,
-              ),
-              TextButton(
-                onPressed: () => showLicensePage(
-                  context: context,
-                  applicationName: Textos.appTitulo,
-                ),
-                child: const Text(Textos.licencias),
               ),
             ],
           ),
@@ -181,4 +164,32 @@ class PerfilPantalla extends StatelessWidget {
       },
     );
   }
+}
+
+/// El nombre de quien juega. Se guarda mientras se escribe.
+class _Nombre extends StatefulWidget {
+  const _Nombre({required this.c});
+
+  final Controlador c;
+
+  @override
+  State<_Nombre> createState() => _NombreState();
+}
+
+class _NombreState extends State<_Nombre> {
+  late final _texto = TextEditingController(text: widget.c.partida.nombre);
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CampoNombre(
+    key: const ValueKey('perfil-nombre'),
+    controller: _texto,
+    etiqueta: Textos.nombrePerfil,
+    onChanged: widget.c.cambiarNombre,
+  );
 }

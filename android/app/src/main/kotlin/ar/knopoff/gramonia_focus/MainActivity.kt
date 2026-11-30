@@ -34,6 +34,14 @@ class MainActivity : FlutterActivity() {
         const val EXTRA_APP_BLOQUEADA = "appBloqueada"
         const val EXTRA_AVISO = "aviso"
         private const val CANAL = "gramonia/focus"
+
+        /** Trae Gramonia adelante, sin abrirla dos veces. */
+        fun abrir(ctx: Context): Intent = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        /** Si Gramonia es lo que se está viendo. */
+        @Volatile var alFrente = false
+            private set
         private const val PEDIDO_NOTIFICACIONES = 7
     }
 
@@ -81,6 +89,17 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        alFrente = true
+        VigiaService.gramoniaVolvio()
+    }
+
+    override fun onPause() {
+        alFrente = false
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {

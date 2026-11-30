@@ -27,8 +27,6 @@ class EstadoPermisos {
   /// Para bloquear hacen falta los dos.
   bool get puedeBloquear => uso && encima;
 
-  bool get todos => puedeBloquear && notificaciones && alarmas && bateria;
-
   /// En algunos celulares (Android 13 o más), estos permisos vienen
   /// restringidos en las apps instaladas desde un APK.
   bool get puedeEstarRestringido => sdk >= 33;

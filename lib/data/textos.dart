@@ -8,9 +8,11 @@
 /// tres variantes `{chico|chica|neutro}`; la neutra reformula.
 library;
 
+import '../logica/aventura.dart';
+import '../logica/genero.dart';
+
 abstract final class Textos {
   static const appTitulo = 'Gramonia Focus';
-  static const cargando = 'Cargando…';
 
   /// Abajo de la portada y en Perfil: "v0.1.0".
   static String versionLabel(String version) => 'v$version';
@@ -18,7 +20,8 @@ abstract final class Textos {
 
   // ── Portada ────────────────────────────────────────────────────────────
   static const jugar = 'Jugar';
-  static const seguir = 'Seguir';
+  static const seguirConcentrandome = 'Seguir concentrándome…';
+  static const creditosBoton = 'Créditos';
   static String portadaEnCurso(String reloj) =>
       'Hay una concentración en curso\n$reloj';
   static const musica = 'Música';
@@ -38,10 +41,17 @@ abstract final class Textos {
       '¡Hola! Soy Magalí, una niña que va a la escuela. '
       'En Gramonia hay mucho para hacer. '
       'Cada vez que te concentrás, yo junto cosas para nuestras aventuras. '
-      '¿Cómo querés que te hable?';
-  static const generoChico = 'Chico';
-  static const generoChica = 'Chica';
-  static const generoNeutro = 'Prefiero no decir';
+      '¿Cómo te llamás? ¿Y cómo querés que te hable?';
+  static const tuNombre = 'Tu nombre (si querés)';
+  static const bienvenidaSeguir = 'Seguir';
+  static const queCuentoTitulo = '¿Qué cuento querés empezar?';
+  static String hola(String nombre) => '¡Hola, $nombre!';
+  static const empezarCuento = 'Empezar este cuento';
+  static String genero(Genero g) => switch (g) {
+    Genero.chico => 'Chico',
+    Genero.chica => 'Chica',
+    Genero.neutro => 'Prefiero no decir',
+  };
 
   // ── Focus: antes de empezar ────────────────────────────────────────────
   static const focusTitulo = 'Focus';
@@ -135,11 +145,18 @@ abstract final class Textos {
   static const premioFinal = 'Premio final';
 
   // ── Aviso cuando se abre una app que descansa ─────────────────────────
-  static const appBloqueadaTitulo = 'Esa app está descansando';
-  static String appBloqueadaTexto(String falta) =>
-      'Vuelve cuando termine la concentración. Faltan $falta. '
-      '¿Qué querés hacer?';
+  static String quererPausar(String nombre) => nombre.isEmpty
+      ? '¿De verdad querés pausar?'
+      : '$nombre, ¿de verdad querés pausar?';
+  static String appBloqueadaTexto(String app, String falta) =>
+      '$app está descansando. Faltan $falta.';
+  static const pausarSi = 'Sí, quiero pausar';
   static const suspender = 'Terminar';
+
+  /// La tapa: cubre la app que descansa hasta que aparece Gramonia.
+  static const tapaTitulo = '¿De verdad querés pausar?';
+  static const tapaTexto = 'Esta app está descansando. Magalí te espera.';
+  static const tapaBoton = 'Ir a Gramonia';
   static const seguirConcentrado =
       '{Sigo concentrado|Sigo concentrada|Sigo con la concentración}';
 
@@ -254,7 +271,7 @@ abstract final class Textos {
   static const elegida = 'Elegida para la próxima sesión';
   static const misionBloqueada = 'Se abre cuando juntes todo lo demás.';
   static String progresoMision(int hecho, int total) =>
-      '${numero(hecho)} de ${numero(total)}';
+      '${miles(hecho)} de ${miles(total)}';
   static String enElCuento(String ref) => 'En el cuento: $ref';
 
   // ── Colección ──────────────────────────────────────────────────────────
@@ -293,12 +310,22 @@ abstract final class Textos {
   static const historialTitulo = 'Historial';
   static const historialVacio = 'Acá van a aparecer tus sesiones.';
   static const comoTeHablo = 'Cómo te hablamos';
+  static const nombrePerfil = 'Tu nombre';
   static const permisosBoton = 'Permisos';
   static const appsBoton = 'Apps que descansan';
   static const licencias = 'Licencias';
-  static const creditos =
-      'Basado en los Cuentos de Gramonia, de Iván y Regi. '
-      'Dibujos y música generados con Google Gemini.';
+  static const creditosTitulo = 'Créditos';
+
+  /// Título y texto de cada parte de los créditos.
+  static const creditos = [
+    (
+      'Historia y personajes',
+      'Iván y Regina Knopoff y Lucía Girotti\nCuentos de Gramonia',
+    ),
+    ('Dibujos', 'Generados con Google Gemini a partir de los cuentos'),
+    ('Música', 'Path Through the Ferns, generada con Google Gemini'),
+  ];
+  static const creditosWeb = 'cuentosdegramonia.substack.com';
 
   static String estadoSesion(String nombre) => switch (nombre) {
     'completada' => 'Completa',
@@ -349,17 +376,6 @@ abstract final class Textos {
   /// "29/11 14:05".
   static String fechaHora(DateTime d) =>
       '${d.day}/${d.month} ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
-
-  /// "1.000", "18.000".
-  static String numero(int n) {
-    final s = n.toString();
-    final b = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
-      b.write(s[i]);
-    }
-    return b.toString();
-  }
 
   /// "5 bolsas de semillas y 2 canastas de huevos".
   static String lista(List<String> cosas) {

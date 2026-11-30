@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/textos.dart';
 import '../logica/aventura.dart';
 import 'controlador.dart';
-import 'tema.dart';
 import 'widgets.dart';
 
 /// Pestaña Colección: todo lo juntado, de todas las aventuras.
@@ -27,12 +26,7 @@ class ColeccionPantalla extends StatelessWidget {
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     children: [
-                      OutlinedText(
-                        Textos.coleccionTitulo,
-                        style: tema.textTheme.headlineMedium!.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
+                      const TituloPestana(Textos.coleccionTitulo),
                       if (inv.total == 0)
                         const Padding(
                           padding: EdgeInsets.only(top: 12),

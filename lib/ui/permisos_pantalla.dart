@@ -26,53 +26,46 @@ class PermisosPantalla extends StatelessWidget {
               const Text(Textos.permisosIntro, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               _Paso(
-                key: const ValueKey('permiso-uso'),
+                c: c,
+                permiso: Permiso.uso,
                 titulo: Textos.permisoUsoTitulo,
                 para: Textos.permisoUsoPara,
                 pasos: Textos.permisoUsoPasos,
                 listo: p.uso,
-                abrir: () => c.plataforma.abrirPermiso(Permiso.uso),
-                extra: p.uso || !p.puedeEstarRestringido
-                    ? null
-                    : _Restringido(
-                        onAbrir: () =>
-                            c.plataforma.abrirPermiso(Permiso.infoApp),
-                      ),
+                restringido: p.puedeEstarRestringido,
               ),
               _Paso(
-                key: const ValueKey('permiso-encima'),
+                c: c,
+                permiso: Permiso.encima,
                 titulo: Textos.permisoEncimaTitulo,
                 para: Textos.permisoEncimaPara,
                 pasos: Textos.permisoEncimaPasos,
                 listo: p.encima,
-                abrir: () => c.plataforma.abrirPermiso(Permiso.encima),
-                extra: p.encima || !p.puedeEstarRestringido
-                    ? null
-                    : _Restringido(
-                        onAbrir: () =>
-                            c.plataforma.abrirPermiso(Permiso.infoApp),
-                      ),
+                restringido: p.puedeEstarRestringido,
               ),
               _Paso(
+                c: c,
+                permiso: Permiso.notificaciones,
                 titulo: Textos.permisoNotifTitulo,
                 para: Textos.permisoNotifPara,
                 pasos: Textos.permisoNotifPasos,
                 listo: p.notificaciones,
-                abrir: () => c.plataforma.abrirPermiso(Permiso.notificaciones),
               ),
               _Paso(
+                c: c,
+                permiso: Permiso.alarmas,
                 titulo: Textos.permisoAlarmasTitulo,
                 para: Textos.permisoAlarmasPara,
                 pasos: Textos.permisoAlarmasPasos,
                 listo: p.alarmas,
-                abrir: () => c.plataforma.abrirPermiso(Permiso.alarmas),
               ),
               _Paso(
+                c: c,
+                permiso: Permiso.bateria,
                 titulo: Textos.permisoBateriaTitulo,
                 para: Textos.permisoBateriaPara,
                 pasos: Textos.permisoBateriaPasos,
                 listo: p.bateria,
-                abrir: () => c.plataforma.abrirPermiso(Permiso.bateria),
               ),
               const SizedBox(height: 8),
               const Text(Textos.permisosQuitar, textAlign: TextAlign.center),
@@ -86,21 +79,24 @@ class PermisosPantalla extends StatelessWidget {
 
 class _Paso extends StatelessWidget {
   const _Paso({
-    super.key,
+    required this.c,
+    required this.permiso,
     required this.titulo,
     required this.para,
     required this.pasos,
     required this.listo,
-    required this.abrir,
-    this.extra,
+    this.restringido = false,
   });
 
+  final Controlador c;
+  final Permiso permiso;
   final String titulo;
   final String para;
   final List<String> pasos;
   final bool listo;
-  final VoidCallback abrir;
-  final Widget? extra;
+
+  /// Si Android puede tenerlo restringido: se explica cómo destrabarlo.
+  final bool restringido;
 
   @override
   Widget build(BuildContext context) {
@@ -132,10 +128,13 @@ class _Paso extends StatelessWidget {
                 Text('${i + 1}. $paso', textAlign: TextAlign.center),
               const SizedBox(height: 8),
               FilledButton(
-                onPressed: abrir,
+                onPressed: () => c.plataforma.abrirPermiso(permiso),
                 child: const Text(Textos.permisoAbrir),
               ),
-              ?extra,
+              if (restringido)
+                _Restringido(
+                  onAbrir: () => c.plataforma.abrirPermiso(Permiso.infoApp),
+                ),
             ],
           ],
         ),

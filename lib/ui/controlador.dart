@@ -79,6 +79,10 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   /// vuelva desde un aviso.
   bool enPortada = true;
 
+  /// Si la portada ya se presentó (el dibujo solo y después los botones). Es
+  /// una vez cada vez que se abre la app.
+  bool portadaPresentada = false;
+
   /// Si Gramonia está a la vista (para la música).
   var _aLaVista = true;
 
@@ -175,11 +179,12 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// El cuento del principio, si todavía no se mostró.
-  (Aventura, Historia)? get cuentoPendiente =>
-      partida.primerCuentoVisto ? null : motor.primerCuento;
+  (Aventura, Historia)? get cuentoPendiente => partida.primerCuentoVisto
+      ? null
+      : motor.primerCuento(partida.aventuraElegida);
 
   Future<void> cuentoVisto() {
-    final h = motor.primerCuento?.$2.id;
+    final h = cuentoPendiente?.$2.id;
     return _cambiar(
       partida.copyWith(
         primerCuentoVisto: true,
@@ -353,6 +358,33 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> elegirDescanso(String id) =>
       _cambiar(partida.copyWith(focus: partida.focus.copyWith(descansoId: id)));
+
+  /// La primera vez: quién juega y qué cuento empieza.
+  Future<void> empezarPartida({
+    required String nombre,
+    required Genero genero,
+    required Aventura aventura,
+  }) => _cambiar(
+    partida.copyWith(
+      nombre: nombre.trim(),
+      genero: genero,
+      aventuraElegida: aventura.id,
+    ),
+  );
+
+  Future<void> cambiarNombre(String n) =>
+      _cambiar(partida.copyWith(nombre: n.trim()));
+
+  /// La aventura que se está jugando. Null: todavía no empezó ninguna, o ya
+  /// están todas completas.
+  Aventura? get aventuraEnJuego {
+    if (partida.genero == null) return null;
+    final s = sesion;
+    if (s != null && s.estado(ahora).enCurso) {
+      if (motor.aventura(s.aventuraId) case final a?) return a;
+    }
+    return proxima?.$1;
+  }
 
   Future<void> elegirGenero(Genero g) => _cambiar(partida.copyWith(genero: g));
 

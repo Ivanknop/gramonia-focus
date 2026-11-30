@@ -10,11 +10,10 @@ import 'festejo_pantalla.dart';
 import 'focus_pantalla.dart';
 import 'gramonia_pantalla.dart';
 import 'historias_pantalla.dart';
+import 'pausa_pantalla.dart';
 import 'perfil_pantalla.dart';
 import 'tema.dart';
 import 'widgets.dart';
-
-enum _Eleccion { seguir, pausar, suspender }
 
 /// Las cinco pestañas, y los avisos que aparecen arriba de todo (fin de
 /// sesión, app que descansa).
@@ -59,10 +58,7 @@ class _PrincipalState extends State<Principal> {
         context: context,
         builder: (context) => _Resultado(c: c, r: r),
       );
-      if (!mounted) {
-        _mostrando = false;
-        return;
-      }
+      if (!mounted) return;
       // Se completó una aventura: primero el festejo.
       for (final a in r.aventurasCompletas) {
         if (!mounted) break;
@@ -88,55 +84,21 @@ class _PrincipalState extends State<Principal> {
       return;
     }
     setState(() => _tab = 0);
-    final pausa = s.pausaDisponible(c.ahora);
-    final que = await showDialog<_Eleccion>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.do_not_disturb_on_outlined, size: 48),
-        title: Text(
-          '${b.nombre}\n${Textos.appBloqueadaTitulo}',
-          textAlign: TextAlign.center,
-        ),
-        content: Text(
-          [
-            Textos.appBloqueadaTexto(Textos.duracion(s.focoRestante(c.ahora))),
-            pausa > 0
-                ? Textos.pausaQueda(Textos.duracion(pausa))
-                : Textos.sinPausa,
-          ].join('\n\n'),
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actionsOverflowAlignment: OverflowBarAlignment.center,
-        actionsOverflowButtonSpacing: 8,
-        actions: [
-          TextButton(
-            key: const ValueKey('aviso-suspender'),
-            onPressed: () => Navigator.pop(context, _Eleccion.suspender),
-            child: const Text(Textos.suspender),
-          ),
-          FilledButton.tonal(
-            key: const ValueKey('aviso-pausar'),
-            onPressed: pausa > 0
-                ? () => Navigator.pop(context, _Eleccion.pausar)
-                : null,
-            child: const Text(Textos.pausar),
-          ),
-          FilledButton(
-            key: const ValueKey('aviso-seguir'),
-            onPressed: () => Navigator.pop(context, _Eleccion.seguir),
-            child: Text(conGenero(Textos.seguirConcentrado, c.partida.genero)),
-          ),
-        ],
+    // Que abajo quede el juego, y no otra pantalla que estaba abierta.
+    final nav = Navigator.of(context)..popUntil((r) => r.isFirst);
+    final que = await nav.push<EleccionPausa>(
+      PageRouteBuilder(
+        transitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) => PausaPantalla(c: c, b: b),
       ),
     );
     if (!mounted) return;
     switch (que) {
-      case _Eleccion.pausar:
+      case EleccionPausa.pausar:
         await c.pausar();
-      case _Eleccion.suspender:
+      case EleccionPausa.suspender:
         await confirmarTerminar(context, c);
-      case _Eleccion.seguir || null:
+      case EleccionPausa.seguir || null:
         break;
     }
   }
@@ -144,15 +106,36 @@ class _PrincipalState extends State<Principal> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          FocusPantalla(c: c),
-          GramoniaPantalla(c: c),
-          ColeccionPantalla(c: c),
-          HistoriasPantalla(c: c),
-          PerfilPantalla(c: c),
-        ],
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // La casita queda siempre arriba, en todas las pestañas.
+            Padding(
+              padding: const EdgeInsets.only(left: 8, top: 4),
+              child: IconButton.filled(
+                key: const ValueKey('ir-a-portada'),
+                tooltip: Textos.irAPortada,
+                icon: const Icon(Icons.home),
+                onPressed: c.irAPortada,
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: _tab,
+                sizing: StackFit.expand,
+                children: [
+                  FocusPantalla(c: c),
+                  GramoniaPantalla(c: c),
+                  ColeccionPantalla(c: c),
+                  HistoriasPantalla(c: c),
+                  PerfilPantalla(c: c),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -210,11 +193,7 @@ class _Resultado extends StatelessWidget {
       _ => Textos.canceladaTitulo,
     };
     return AlertDialog(
-      icon: const Dibujo(
-        'assets/personajes/magali.webp',
-        size: 96,
-        icono: Icons.face,
-      ),
+      icon: const Dibujo(dibujoMagali, size: 96, icono: Icons.face),
       title: Text(
         titulo,
         textAlign: TextAlign.center,
@@ -280,56 +259,152 @@ class _Resultado extends StatelessWidget {
   }
 }
 
-/// La primera vez: Magalí se presenta y pregunta cómo hablarte.
-class Bienvenida extends StatelessWidget {
+/// La primera vez: Magalí se presenta, pregunta cómo te llamás y cómo
+/// hablarte, y después qué cuento querés empezar.
+class Bienvenida extends StatefulWidget {
   const Bienvenida({super.key, required this.c});
 
   final Controlador c;
 
   @override
+  State<Bienvenida> createState() => _BienvenidaState();
+}
+
+class _BienvenidaState extends State<Bienvenida> {
+  final _nombre = TextEditingController();
+  Genero? _genero;
+  var _eligiendoCuento = false;
+
+  Controlador get c => widget.c;
+
+  @override
+  void dispose() {
+    _nombre.dispose();
+    super.dispose();
+  }
+
+  void _aElegirCuento() {
+    FocusScope.of(context).unfocus();
+    setState(() => _eligiendoCuento = true);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Center(
-              child: OutlinedText(
-                Textos.bienvenidaTitulo,
-                style: tema.textTheme.displaySmall!.copyWith(
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Center(
-              child: Dibujo(
-                'assets/personajes/magali.webp',
-                size: 180,
-                icono: Icons.face,
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Panel(
-              child: Text(Textos.bienvenidaTexto, textAlign: TextAlign.center),
-            ),
-            const SizedBox(height: 24),
-            for (final (g, texto) in const [
-              (Genero.chico, Textos.generoChico),
-              (Genero.chica, Textos.generoChica),
-              (Genero.neutro, Textos.generoNeutro),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: FilledButton(
-                  onPressed: () => c.elegirGenero(g),
-                  child: Text(texto),
-                ),
-              ),
-          ],
+    return PopScope(
+      canPop: !_eligiendoCuento,
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) setState(() => _eligiendoCuento = false);
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: ListView(
+            key: ValueKey(_eligiendoCuento),
+            padding: const EdgeInsets.all(24),
+            children: _eligiendoCuento ? _cuentos(context) : _quien(context),
+          ),
         ),
       ),
     );
+  }
+
+  List<Widget> _quien(BuildContext context) {
+    final tema = Theme.of(context);
+    return [
+      Center(
+        child: OutlinedText(
+          Textos.bienvenidaTitulo,
+          style: tema.textTheme.displaySmall!,
+        ),
+      ),
+      const SizedBox(height: 16),
+      const Center(child: Dibujo(dibujoMagali, size: 160, icono: Icons.face)),
+      const SizedBox(height: 16),
+      const Panel(
+        child: Text(Textos.bienvenidaTexto, textAlign: TextAlign.center),
+      ),
+      const SizedBox(height: 20),
+      CampoNombre(
+        key: const ValueKey('nombre'),
+        controller: _nombre,
+        etiqueta: Textos.tuNombre,
+      ),
+      const SizedBox(height: 16),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final g in Genero.values)
+            ChoiceChip(
+              key: ValueKey('genero-${g.name}'),
+              label: Text(Textos.genero(g)),
+              selected: _genero == g,
+              onSelected: (_) => setState(() => _genero = g),
+            ),
+        ],
+      ),
+      const SizedBox(height: 24),
+      FilledButton(
+        key: const ValueKey('bienvenida-seguir'),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+        onPressed: _genero == null ? null : _aElegirCuento,
+        child: const Text(Textos.bienvenidaSeguir),
+      ),
+    ];
+  }
+
+  List<Widget> _cuentos(BuildContext context) {
+    final tema = Theme.of(context);
+    final nombre = _nombre.text.trim();
+    return [
+      if (nombre.isNotEmpty)
+        Text(
+          Textos.hola(nombre),
+          textAlign: TextAlign.center,
+          style: tema.textTheme.headlineSmall,
+        ),
+      const SizedBox(height: 8),
+      Center(
+        child: OutlinedText(
+          Textos.queCuentoTitulo,
+          style: tema.textTheme.headlineMedium!,
+        ),
+      ),
+      const SizedBox(height: 16),
+      for (final a in c.motor.jugables(c.partida.inventario))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Panel(
+            child: Column(
+              children: [
+                if (c.motor.primerCuento(a.id)?.$2.imagen case final img?)
+                  IlustracionCuento(img)
+                else
+                  Dibujo(a.imagen, size: 160),
+                Text(
+                  a.nombre,
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(a.descripcion, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: ValueKey('cuento-${a.id}'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                  ),
+                  onPressed: () => c.empezarPartida(
+                    nombre: nombre,
+                    genero: _genero!,
+                    aventura: a,
+                  ),
+                  child: const Text(Textos.empezarCuento),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
   }
 }

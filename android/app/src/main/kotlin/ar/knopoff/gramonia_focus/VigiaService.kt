@@ -1,9 +1,7 @@
 package ar.knopoff.gramonia_focus
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -17,10 +15,11 @@ import android.os.Looper
 import android.os.PowerManager
 
 /**
- * Cuida la concentración. Mientras quede algo por bloquear, mira una vez por
+ * Cuida la concentración. Mientras quede algo por bloquear, mira dos veces por
  * segundo qué app está al frente (Acceso de uso; no ve lo que hay en
- * pantalla). Si es una app que descansa, vuelve a poner Gramonia adelante
- * (Mostrar sobre otras apps), que pregunta si seguir, pausar o suspender.
+ * pantalla). Si es una app que descansa, la cubre en el momento (Tapa.kt) y
+ * vuelve a poner Gramonia adelante, que pregunta si seguir, pausar o
+ * suspender. Las dos cosas usan el permiso Mostrar sobre otras apps.
  *
  * No usa Accesibilidad: Play Protect bloquea las apps que la declaran y no
  * vienen de la tienda. Se apaga solo cuando el plan no tiene más bloqueos.
@@ -29,7 +28,16 @@ class VigiaService : Service() {
     companion object {
         private const val CANAL_ID = "vigia"
         private const val NOTIFICACION = 1
+        private const val CADA_BLOQUEANDO = 500L
         private const val CADA = 1000L
+        private var activo: VigiaService? = null
+
+        /** Gramonia ya está adelante: la tapa no hace falta. */
+        fun gramoniaVolvio() {
+            val v = activo ?: return
+            // Un momento, para que Gramonia llegue a dibujar la pregunta.
+            v.reloj.postDelayed({ if (MainActivity.alFrente) v.tapa.ocultar() }, 300)
+        }
         private const val CADA_EN_REPOSO = 5000L
 
         /** Lo enciende si hay algo por bloquear. Nunca lo apaga: se apaga solo. */
@@ -53,11 +61,14 @@ class VigiaService : Service() {
     private var alFrente: String? = null
     private var vistoHasta = 0L
     private var volvioEn = 0L
+    private var cubierta: String? = null
+    private val tapa by lazy { Tapa(this) { cubierta?.let { volver(it) } } }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         ultimoInicio = startId
+        activo = this
         val n = notificacion(Plan.leer(this))
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(NOTIFICACION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -70,7 +81,9 @@ class VigiaService : Service() {
     }
 
     override fun onDestroy() {
-        reloj.removeCallbacks(revisar)
+        reloj.removeCallbacksAndMessages(null)
+        if (activo === this) activo = null
+        tapa.ocultar()
         super.onDestroy()
     }
 
@@ -78,21 +91,37 @@ class VigiaService : Service() {
         val ahora = System.currentTimeMillis()
         val plan = Plan.leer(this)
         if (plan == null || !plan.faltaBloquear(ahora)) {
-            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
+            tapa.ocultar()
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf(ultimoInicio)
             return
         }
         val pantalla = (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
         val bloqueando = pantalla && plan.bloqueandoA(ahora)
-        if (bloqueando) {
-            try { vigilar(plan, ahora) } catch (_: Exception) {
-                // Por ejemplo, si se quitó el permiso: se sigue sin bloquear.
+        cubierta = if (!bloqueando || MainActivity.alFrente) null else try {
+            appABloquear(plan, ahora)
+        } catch (_: Exception) {
+            null // Por ejemplo, si se quitó el permiso: se sigue sin bloquear.
+        }
+        val paquete = cubierta
+        if (paquete == null) {
+            tapa.ocultar()
+        } else {
+            tapa.mostrar(plan)
+            // Darle tiempo a Gramonia a abrirse antes de insistir.
+            if (ahora - volvioEn !in 0..2500) {
+                volvioEn = ahora
+                volver(paquete)
             }
         }
-        reloj.postDelayed(revisar, if (pantalla) CADA else CADA_EN_REPOSO)
+        reloj.postDelayed(
+            revisar,
+            if (bloqueando) CADA_BLOQUEANDO else if (pantalla) CADA else CADA_EN_REPOSO,
+        )
     }
 
-    private fun vigilar(plan: Plan.Datos, ahora: Long) {
+    /** La app que está al frente, si tiene que descansar. */
+    private fun appABloquear(plan: Plan.Datos, ahora: Long): String? {
         // Las apps instaladas cambian poco: se revisan cada 5 minutos.
         if (ahora - actualizadoEn > 5 * 60 * 1000) {
             libres = Bloqueo.siempreLibres(this)
@@ -100,16 +129,16 @@ class VigiaService : Service() {
             actualizadoEn = ahora
         }
         mirarAlFrente(ahora)
-        val paquete = alFrente ?: return
-        if (!Bloqueo.debeBloquear(plan, paquete, ahora, libres, lanzables)) return
-        // Darle tiempo a Gramonia a abrirse antes de insistir.
-        if (ahora - volvioEn in 0..2500) return
-        volvioEn = ahora
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(MainActivity.EXTRA_APP_BLOQUEADA, paquete),
-        )
+        val paquete = alFrente ?: return null
+        return paquete.takeIf { Bloqueo.debeBloquear(plan, it, ahora, libres, lanzables) }
+    }
+
+    private fun volver(paquete: String) {
+        try {
+            startActivity(MainActivity.abrir(this).putExtra(MainActivity.EXTRA_APP_BLOQUEADA, paquete))
+        } catch (_: Exception) {
+            // La tapa sigue puesta.
+        }
     }
 
     /** La última app que pasó al frente. Los eventos pueden llegar tarde: se repasan unos segundos. */
@@ -125,27 +154,13 @@ class VigiaService : Service() {
         vistoHasta = ahora
     }
 
-    private fun notificacion(plan: Plan.Datos?): Notification {
-        val builder = if (Build.VERSION.SDK_INT >= 26) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(
-                NotificationChannel(CANAL_ID, plan?.vigiaCanal ?: "Focus", NotificationManager.IMPORTANCE_LOW),
-            )
-            Notification.Builder(this, CANAL_ID)
-        } else @Suppress("DEPRECATION") Notification.Builder(this)
-        val abrir = PendingIntent.getActivity(
-            this, 1,
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(MainActivity.EXTRA_AVISO, true),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        return builder
-            .setSmallIcon(R.drawable.ic_notificacion)
-            .setContentTitle(plan?.vigiaTitulo ?: "Gramonia Focus")
-            .setContentText(plan?.vigiaTexto ?: "")
-            .setContentIntent(abrir)
-            .setOngoing(true)
-            .build()
-    }
+    private fun notificacion(plan: Plan.Datos?): Notification = Avisos.notificacion(
+        this,
+        canalId = CANAL_ID,
+        canal = plan?.vigiaCanal ?: "Focus",
+        importancia = NotificationManager.IMPORTANCE_LOW,
+        pedido = 1,
+        titulo = plan?.vigiaTitulo ?: "Gramonia Focus",
+        texto = plan?.vigiaTexto ?: "",
+    ).setOngoing(true).build()
 }

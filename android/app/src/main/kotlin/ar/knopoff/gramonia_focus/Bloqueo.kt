@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
@@ -27,8 +26,7 @@ object Bloqueo {
             "com.android.phone",
             "com.android.server.telecom",
         )
-        val inicio = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        pm.queryIntentActivities(inicio, 0).forEach { libres.add(it.activityInfo.packageName) }
+        libres += queAbren(ctx, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
         pm.resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)?.let { libres.add(it.activityInfo.packageName) }
         try {
             val telecom = ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
@@ -42,25 +40,19 @@ object Bloqueo {
     }
 
     /** Apps que aparecen en el menú del celular (las que se pueden abrir). */
-    fun lanzables(ctx: Context): Set<String> {
-        val pm = ctx.packageManager
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val lista = if (Build.VERSION.SDK_INT >= 33) {
-            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION") pm.queryIntentActivities(intent, 0)
-        }
-        return lista.map { it.activityInfo.packageName }.toSet()
-    }
+    fun lanzables(ctx: Context): Set<String> =
+        queAbren(ctx, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
 
     /** Apps que abren cualquier página web. */
-    fun navegadores(ctx: Context): Set<String> {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null))
-            .addCategory(Intent.CATEGORY_BROWSABLE)
+    fun navegadores(ctx: Context): Set<String> = queAbren(
+        ctx,
+        Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE),
+        PackageManager.MATCH_ALL,
+    )
+
+    private fun queAbren(ctx: Context, intent: Intent, opciones: Int = 0): Set<String> =
         @Suppress("DEPRECATION")
-        return ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-            .map { it.activityInfo.packageName }.toSet()
-    }
+        ctx.packageManager.queryIntentActivities(intent, opciones).map { it.activityInfo.packageName }.toSet()
 
     /** Si hay que bloquear [paquete] según el plan, a la hora [ahora]. */
     fun debeBloquear(

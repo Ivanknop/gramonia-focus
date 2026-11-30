@@ -25,9 +25,46 @@ const partidaV1 = '''
  "historiasLeidas":["torta_intro"]}
 ''';
 
+/// Una partida real de la versión 2 (app 0.2.0). Tampoco se cambia.
+const partidaV2 = '''
+{"version":2,"jugador":{"genero":"chico"},
+ "focus":{"minutos":25,"descanso":"sin"},
+ "sesionActual":null,
+ "historial":[{"id":"s1","config":{"modo":"profundo","foco":1500000,"pausaMax":150000,"descansoCada":null,"descanso":0},
+   "creada":1000000000000,"tramos":[{"t":"foco","d":1000000000000,"h":1000001500000}],
+   "cortadaEn":null,"aventura":"torta_rocanon","mision":"torta_huevos","minimo":60000,"desfase":0,"sinPremio":false}],
+ "inventario":[{"sesion":"s1","aventura":"torta_rocanon","mision":"torta_huevos","objeto":"huevos","cantidad":4500,"fecha":1000001500000}],
+ "bloqueo":{"modo":"soloElegidas","bloqueadas":["com.google.android.youtube"],"permitidas":[],"aMano":["x"]},
+ "eleccion":{"aventura":"torta_rocanon","mision":"torta_huevos"},
+ "historiasLeidas":["torta_intro"],"primerCuentoVisto":true,"musica":false}
+''';
+
+GameSave leer(String? partida) =>
+    GameSave.decode(partida, focusInicial: inicial);
+
 void main() {
+  test('lee una partida de la versión 2 sin perder nada', () {
+    final g = leer(partidaV2);
+    expect(g.genero, Genero.chico);
+    expect(g.nombre, '');
+    expect(g.inventario.cantidad('huevos'), 4500);
+    expect(g.historial, hasLength(1));
+    expect(g.bloqueo.bloqueadas, {'com.google.android.youtube'});
+    expect(g.aventuraElegida, 'torta_rocanon');
+    expect(g.primerCuentoVisto, isTrue);
+    expect(g.musica, isFalse);
+    // Lo ya juntado no cambia con la regla nueva de recompensas.
+    final otra = leer(g.encode());
+    expect(otra.inventario.cantidad('huevos'), 4500);
+  });
+
+  test('el nombre se guarda', () {
+    final g = const GameSave(focus: inicial).copyWith(nombre: 'Regi');
+    expect(leer(g.encode()).nombre, 'Regi');
+  });
+
   test('lee una partida de la versión 1 sin perder nada', () {
-    final g = GameSave.decode(partidaV1, focusInicial: inicial);
+    final g = leer(partidaV1);
     expect(g.genero, Genero.chica);
     expect(g.focus.minutos, 45);
     // Ya jugaba: no vuelve al primer cuento. Música prendida.
@@ -51,7 +88,7 @@ void main() {
               '"cortadaEn":null,"aventura":"torta_rocanon",'
               '"mision":"torta_huevos","minimo":60000}',
         );
-    final g = GameSave.decode(v1, focusInicial: inicial);
+    final g = leer(v1);
     expect(g.focus.minutos, 45);
     expect(g.focus.descansoId, '25_5');
     expect(g.historial.single.config.modo, ModoFocus.normal);
@@ -60,7 +97,7 @@ void main() {
     expect(s.estado(t0 + 10 * min), EstadoSesion.activa);
     expect(s.bloqueos(t0), isEmpty);
     // Guardada en la versión nueva, sigue igual.
-    final otra = GameSave.decode(g.encode(), focusInicial: inicial);
+    final otra = leer(g.encode());
     expect(otra.sesionActual!.config.modo, ModoFocus.normal);
     expect(otra.encode(), g.encode());
     // Y terminada antes, da lo hecho como cuando empezó (2 bloques).
@@ -68,45 +105,45 @@ void main() {
     final (fin, _) = otra
         .copyWith(sesionActual: otra.sesionActual!.terminar(t))
         .cerrarSesion(motorAventuras, t);
-    expect(fin.inventario.cantidad('huevos'), 5 + 1800);
+    expect(
+      fin.inventario.cantidad('huevos') - 5,
+      inInclusiveRange(2 * 540, 2 * 1440),
+    );
   });
 
   test('v1: las permitidas elegidas a mano se respetan', () {
     final v1 = partidaV1.replaceFirst('"permitidas":[]', '"permitidas":["yt"]');
-    final g = GameSave.decode(v1, focusInicial: inicial);
+    final g = leer(v1);
     final b = g.bloqueo.conAutomaticas({'yt': GrupoApp.descansa});
     expect(b.permitidas, {'yt'});
     expect(b.bloqueadas, {'com.google.android.youtube'});
   });
 
   test('una partida nueva todavía no vio el primer cuento', () {
-    final g = GameSave.decode(null, focusInicial: inicial);
+    final g = leer(null);
     expect(g.primerCuentoVisto, isFalse);
     // Una v1 que nunca llegó a elegir cómo hablarle, tampoco.
     final v1 = partidaV1.replaceFirst('"chica"', 'null');
-    expect(
-      GameSave.decode(v1, focusInicial: inicial).primerCuentoVisto,
-      isFalse,
-    );
+    expect(leer(v1).primerCuentoVisto, isFalse);
   });
 
   test('la música y el cuento se guardan', () {
     final g = const GameSave(focus: inicial)
         .copyWith(musica: false, primerCuentoVisto: true);
-    final l = GameSave.decode(g.encode(), focusInicial: inicial);
+    final l = leer(g.encode());
     expect(l.musica, isFalse);
     expect(l.primerCuentoVisto, isTrue);
   });
 
   test('guardar y leer da lo mismo', () {
-    final g = GameSave.decode(partidaV1, focusInicial: inicial);
-    final otra = GameSave.decode(g.encode(), focusInicial: inicial);
+    final g = leer(partidaV1);
+    final otra = leer(g.encode());
     expect(otra.encode(), g.encode());
   });
 
   test('vacía o rota: partida nueva', () {
-    expect(GameSave.decode(null, focusInicial: inicial).historial, isEmpty);
-    expect(GameSave.decode('{roto', focusInicial: inicial).focus.minutos, 25);
+    expect(leer(null).historial, isEmpty);
+    expect(leer('{roto').focus.minutos, 25);
   });
 
   test('una recompensa rota no borra las demás', () {
@@ -114,13 +151,7 @@ void main() {
       '"inventario":[',
       '"inventario":[{"sesion":3},',
     );
-    expect(
-      GameSave.decode(
-        roto,
-        focusInicial: inicial,
-      ).inventario.cantidad('huevos'),
-      5,
-    );
+    expect(leer(roto).inventario.cantidad('huevos'), 5);
   });
 
   test(
@@ -140,18 +171,19 @@ void main() {
       // En curso: nada.
       expect(g.cerrarSesion(motorAventuras, t0 + 10 * min).$2, isEmpty);
       final (cerrada, nuevas) = g.cerrarSesion(motorAventuras, t0 + 30 * min);
-      // 25 min = 5 bloques × 100 litros.
-      expect(nuevas.single.cantidad, 500);
+      // 25 min = 5 bloques de 30 a 80 litros.
+      final litros = nuevas.single.cantidad;
+      expect(litros, inInclusiveRange(150, 400));
       expect(cerrada.sesionActual, isNull);
       expect(cerrada.historial.single.id, 's2');
-      expect(cerrada.inventario.cantidad('leche'), 500);
+      expect(cerrada.inventario.cantidad('leche'), litros);
       // Si se reabre la app con la misma sesión (por ejemplo, no se llegó a
       // borrar), no se duplica.
       final otraVez = cerrada
           .copyWith(sesionActual: s)
           .cerrarSesion(motorAventuras, t0 + 31 * min)
           .$1;
-      expect(otraVez.inventario.cantidad('leche'), 500);
+      expect(otraVez.inventario.cantidad('leche'), litros);
       expect(otraVez.historial, hasLength(1));
     },
   );
