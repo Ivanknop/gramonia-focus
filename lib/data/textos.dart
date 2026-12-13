@@ -410,7 +410,7 @@ abstract final class TextosTorta {
   static const dragones = 'Los dragones';
   static const caperucitas = 'Las Caperucitas';
   static const hadas = 'Las Hadas';
-  static const sirenaHadas = 'Las SirenaHadas';
+  static const sirenaHadas = 'Las SirenHadas';
   static const hormiguitas = 'Las Hormiguitas';
   static const animales = 'Los Animales';
   static const loboDesierto = 'El Lobo del Desierto';
@@ -481,7 +481,7 @@ abstract final class TextosTorta {
   );
   static const mCaracolas = (
     'Las caracolas',
-    'Las SirenaHadas buscan caracolas de colores.',
+    'Las SirenHadas buscan caracolas de colores.',
     'caracolas de todos los colores',
   );
   static const mFlores = (
@@ -596,7 +596,7 @@ abstract final class TextosTorta {
   static const hCaracolas = [
     (
       'narracion',
-      'Las SirenaHadas recorrieron la costa y se sumergieron hasta el fondo del mar en busca de los adornos más bonitos.',
+      'Las SirenHadas recorrieron la costa y se sumergieron hasta el fondo del mar en busca de los adornos más bonitos.',
     ),
     (
       'narracion',
