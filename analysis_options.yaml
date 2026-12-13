@@ -4,3 +4,5 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    # El canon se analiza en su propio repo (gramonia_core tiene sus tests).
+    - canon/**

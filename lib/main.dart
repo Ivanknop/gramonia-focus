@@ -1,3 +1,4 @@
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -5,11 +6,13 @@ import 'servicios/almacen.dart';
 import 'servicios/musica.dart';
 import 'servicios/plataforma.dart';
 import 'ui/controlador.dart';
-import 'ui/tema.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  registerFontLicenses();
+  registerFontLicenses(
+    nunitoLicense: 'assets/fonts/Nunito/OFL.txt',
+    luckiestGuyLicense: 'assets/fonts/LuckiestGuy/LICENSE.txt',
+  );
   final c = Controlador(
     almacen: AlmacenArchivo(),
     plataforma: PlataformaAndroid(),

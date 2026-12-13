@@ -2,7 +2,7 @@
 
 # gramonia-focus
 
-Te concentrás, descansan las apps que elijas, y cada sesión le da a Magalí cosas para las aventuras de Gramonia. Pasa en la **Línea del cumpleaños** (confirmada por Iván, 2026-11-29): la primera aventura es la torta del Rocanón, de "El cumpleaños más esperado".
+Te concentrás, descansan las apps que elijas, y cada sesión le da a Magalí cosas para las aventuras de Gramonia. Pasa en la **Línea de los cuentos**, el presente de Gramonia (decidido por Iván, 2026-12-13): la primera aventura es la torta del Rocanón, de "El cumpleaños más esperado".
 
 Es una app hecha por Iván: explicá los pasos en español simple.
 
@@ -14,11 +14,9 @@ Es una app hecha por Iván: explicá los pasos en español simple.
 
 ## Reglas
 
-- Todos los textos visibles en `lib/data/textos.dart`. Cifras e `id` en un archivo de datos en `lib/data/`.
-- La lógica del juego en Dart puro, sin Flutter, con tests unitarios.
-- Antes de terminar una tarea: `flutter analyze` y `flutter test` sin errores.
-- Ninguna actualización puede perder el progreso guardado: `GameSave.version` y migración con test.
-- Nunca subir al repo la keystore ni `key.properties`.
+- Las reglas comunes (textos en `lib/data/textos.dart`, partidas que no se pierden, keystore, `flutter analyze` y `flutter test` antes de terminar) están en el canon: `canon/juegos.md`, "Stack común".
+- La lógica del juego en Dart puro, sin Flutter, con tests unitarios. De `gramonia_core`, la lógica importa solo `package:gramonia_core/logica.dart` (reloj y género).
+- Lo común viene de `gramonia_core` (`canon/packages/gramonia_core`): género, tema, `OutlinedText` y créditos. `lib/ui/tema.dart` tiene solo lo propio de Focus (`azulNoche`, `temaFocus`). Créditos: los del canon, con Lucía Girotti como coautora (decidido por Iván, 2026-12-13).
 
 ## Reglas propias de este juego
 
@@ -42,4 +40,4 @@ Es una app hecha por Iván: explicá los pasos en español simple.
 - Conectar el celular por WiFi: `adb pair IP:PUERTO` y `adb connect IP:PUERTO`; verificar con `adb devices`.
 - Correr en el celular: `flutter run`
 - Traer lo nuevo del canon: `git submodule update --remote canon`
-- APK de release: `flutter build apk --release --split-per-abi` (al release se sube `app-arm64-v8a-release.apk`). **Siempre con `--split-per-abi`, desde la primera versión:** le suma 2000 al código de versión del APK de arm64. Si una versión sale con la opción y la siguiente sin ella, el código baja y Android no deja actualizar ("paquete no válido"). Pasó en gramonia-steps 1.2.1.
+- APK: `bash canon/tool/build_apk.sh debug` o `bash canon/tool/build_apk.sh release` (no `flutter build apk` a mano: por qué, en `canon/juegos.md`, "Stack común"). Quedan en `apk/`; al release se sube el de 64 bits. Ojo: las versiones anteriores se publicaron como `app-arm64-v8a-release.apk` (mismo código de versión, así que se actualizan igual).

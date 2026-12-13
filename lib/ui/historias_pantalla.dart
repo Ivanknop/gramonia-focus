@@ -1,8 +1,8 @@
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/textos.dart';
 import '../logica/aventura.dart';
-import '../logica/genero.dart';
 import 'controlador.dart';
 import 'widgets.dart';
 

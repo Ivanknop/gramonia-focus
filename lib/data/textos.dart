@@ -8,8 +8,9 @@
 /// tres variantes `{chico|chica|neutro}`; la neutra reformula.
 library;
 
+import 'package:gramonia_core/logica.dart';
+
 import '../logica/aventura.dart';
-import '../logica/genero.dart';
 
 abstract final class Textos {
   static const appTitulo = 'Gramonia Focus';
@@ -313,19 +314,10 @@ abstract final class Textos {
   static const nombrePerfil = 'Tu nombre';
   static const permisosBoton = 'Permisos';
   static const appsBoton = 'Apps que descansan';
-  static const licencias = 'Licencias';
-  static const creditosTitulo = 'Créditos';
 
-  /// Título y texto de cada parte de los créditos.
-  static const creditos = [
-    (
-      'Historia y personajes',
-      'Iván y Regina Knopoff y Lucía Girotti\nCuentos de Gramonia',
-    ),
-    ('Dibujos', 'Generados con Google Gemini a partir de los cuentos'),
-    ('Música', 'Path Through the Ferns, generada con Google Gemini'),
-  ];
-  static const creditosWeb = 'cuentosdegramonia.substack.com';
+  /// Coautora de Gramonia Focus (decidido por Iván). El resto de los
+  /// créditos es igual en todos los juegos y viene de gramonia_core.
+  static const creditosCoautores = 'Lucía Girotti';
 
   static String estadoSesion(String nombre) => switch (nombre) {
     'completada' => 'Completa',

@@ -1,7 +1,7 @@
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logica/game_save.dart';
-import 'tema.dart';
 
 const dibujoMagali = 'assets/personajes/magali.webp';
 const dibujoMagaliTriste = 'assets/personajes/magali_triste.webp';
@@ -20,7 +20,8 @@ class TituloPestana extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: OutlinedText(
       texto,
-      style: Theme.of(context).textTheme.headlineMedium!,
+      style: Theme.of(context).textTheme.headlineMedium!
+          .copyWith(color: Colors.white),
     ),
   );
 }

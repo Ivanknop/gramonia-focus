@@ -11,6 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  # Lo común a todos los juegos (reloj, género, tema, créditos).
+  gramonia_core:
+    path: canon/packages/gramonia_core
 
   path_provider: ^2.1.6
   just_audio: ^0.10.6
