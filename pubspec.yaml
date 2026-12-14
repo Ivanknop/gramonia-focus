@@ -16,6 +16,8 @@ dependencies:
     path: canon/packages/gramonia_core
 
   path_provider: ^2.1.6
+  # Abre el link a los cuentos desde los créditos.
+  url_launcher: ^6.3.3
   just_audio: ^0.10.6
 
 dev_dependencies:

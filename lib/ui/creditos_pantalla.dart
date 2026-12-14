@@ -1,5 +1,6 @@
 import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/textos.dart';
 import '../data/version.dart';
@@ -12,4 +13,5 @@ Future<void> abrirCreditos(BuildContext context) => CreditsScreen.show(
   version: appVersion,
   background: 'assets/fondos/portada.webp',
   coautores: Textos.creditosCoautores,
+  openLink: (link) => launchUrl(link, mode: LaunchMode.externalApplication),
 );
