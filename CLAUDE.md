@@ -33,7 +33,7 @@ Es una app hecha por Iván: explicá los pasos en español simple.
 - **Un solo modo** (decidido por Iván, 2026-11-30): toda sesión nueva bloquea. `ModoFocus.normal` queda solo para leer partidas de antes de la 0.2.0.
 - **Apps permitidas automáticas:** la regla está en `lib/logica/clasificacion.dart` y los paquetes conocidos en `lib/data/apps_conocidas.dart`. Lo que se cambia a mano (`PreferenciasBloqueo.aMano`) no se vuelve a pisar. Navegadores: bloqueados enteros (ni Accesibilidad ni VPN).
 - **Portada:** la app abre siempre ahí, salvo que se vuelva desde un aviso. Primero el dibujo animado solo (1 segundo) y después aparecen despacio el título y los botones. La primera vez se pregunta nombre (opcional, queda en el celular), cómo hablarle y qué cuento empezar. Cada aventura es un solo cuento en partes (`Historia`), que se abren al avanzar. La primera parte se muestra sola una sola vez (`GameSave.primerCuentoVisto`).
-- **Música** (`lib/servicios/musica.dart`): no pide el foco de audio, para no cortar la de otra app. Fondos y música se convierten con `tool/convertir_medios.sh`.
+- **Música** (`lib/servicios/musica.dart`): no pide el foco de audio, para no cortar la de otra app. Los fondos se convierten con `python3 -I canon/tool/convert_art.py <id>` (solo los que se nombran) y la música con `python3 -I canon/tool/make_loops.py` (temas en `tool/loops.json`, enteros).
 - Protagonista: Magalí, una niña que va a la escuela; no es Caperucita (antes Sofía; decidido por Iván, 2026-11-30). Su dibujo: `canon/assets/personajes/magali.webp`.
 
 ## Comandos útiles
