@@ -109,7 +109,7 @@ class Tapa(private val ctx: Context, private val alTocar: () -> Unit) {
 
     /** El mismo dibujo que usa Flutter, que va adentro del APK. */
     private fun dibujo(): ImageView? = try {
-        ctx.assets.open("flutter_assets/assets/personajes/magali_triste.webp").use { s ->
+        ctx.assets.open("flutter_assets/canon/assets/personajes/magali_triste.webp").use { s ->
             ImageView(ctx).apply { setImageBitmap(BitmapFactory.decodeStream(s)) }
         }
     } catch (_: Exception) { null }

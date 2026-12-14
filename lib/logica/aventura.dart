@@ -9,7 +9,7 @@ import 'dart:math';
 
 /// Quién habla en una línea de historia. Los ids de personajes son los de
 /// `canon/universo/personajes.md` (y el nombre del dibujo en
-/// `assets/personajes/`).
+/// `canon/assets/personajes/`).
 class Linea {
   const Linea(this.quien, this.texto);
 
@@ -27,7 +27,7 @@ class Personaje {
   final String id;
   final String nombre;
 
-  /// Dibujo en `assets/personajes/`. Null: todavía no tiene.
+  /// Dibujo (del canon: `canon/assets/personajes/`). Null: todavía no tiene.
   final String? imagen;
 }
 

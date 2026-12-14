@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:gramonia_focus/app.dart';
 import 'package:gramonia_focus/data/aventuras.dart';
 import 'package:gramonia_focus/data/focus_datos.dart';
@@ -8,7 +9,6 @@ import 'package:gramonia_focus/data/textos.dart';
 import 'package:gramonia_focus/data/version.dart';
 import 'package:gramonia_focus/logica/aventura.dart';
 import 'package:gramonia_focus/logica/bloqueo.dart';
-import 'package:gramonia_focus/logica/genero.dart';
 import 'package:gramonia_focus/logica/inventario.dart';
 import 'package:gramonia_focus/logica/game_save.dart';
 import 'package:gramonia_focus/logica/sesion.dart';
@@ -508,8 +508,11 @@ void main() {
     expect(find.text(Textos.seguirConcentrandome), findsOneWidget);
     expect(find.text(c.motor.aventuras.first.nombre), findsOneWidget);
     await tocarYEsperar(tester, 'creditos');
-    expect(find.text(Textos.creditosTitulo), findsOneWidget);
-    expect(find.text('v$appVersion'), findsOneWidget);
+    expect(find.text(creditosBoton), findsOneWidget);
+    expect(
+      find.text(creditosHistoriaCon(Textos.creditosCoautores)),
+      findsOneWidget,
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tocarYEsperar(tester, 'jugar');

@@ -13,7 +13,7 @@ No falta ninguno.
 
 ## Cómo pedirlos
 
-1. Abrí en Gemini uno de los dibujos que ya hay (por ejemplo `assets/objetos/huevos.webp` o `assets/personajes/rocanon.webp`) y adjuntalo, para que copie el estilo.
+1. Abrí en Gemini uno de los dibujos que ya hay (por ejemplo `assets/objetos/huevos.webp` o `canon/assets/personajes/rocanon.webp`) y adjuntalo, para que copie el estilo.
 2. Pegá el **prompt base** y después el del dibujo.
 3. Guardá el original en `arte/objetos/<id>.jpeg` o `arte/personajes/<id>.jpeg` (el nombre es el `id` de la tabla).
 
@@ -28,15 +28,15 @@ Mejor **fondo blanco liso** que "fondo transparente": Gemini no hace transparenc
 - **Cualquier fondo (blanco liso o damero pintado):**
   `python3 -I tool/limpiar_damero.py arte/personajes/<id>.jpeg`
   Rellena el fondo desde el borde y frena en el contorno: no les saca a los personajes lo blanco de adentro (barbas, alas, pelo).
-- **Fondo blanco liso y nada blanco pegado al borde del dibujo:** también sirve `python3 -I tool/convert_art.py <id>` (el de gramonia-steps).
+- **Fondo blanco liso y nada blanco pegado al borde del dibujo:** también sirve `python3 -I canon/tool/convert_art.py <id>`.
 - Los dos dejan el `.webp` en `assets/objetos/` (256 × 256) o `assets/personajes/` (512 × 512). Revisalo a ojo sobre un fondo oscuro.
-- Si es un personaje del canon, copialo también a `canon/assets/personajes/`.
+- Si es un personaje del canon, no queda en `assets/personajes/`: va a `canon/assets/personajes/` (en el repo gramonia-canon) y se declara en el pubspec.
 
 ## Ya están
 
 - **Objetos:** huevos, semillas, néctar, caracolas, leche, chocolate, pisos de la torta, velas, y la torta final (`torta_final.webp`, el premio).
 - **Magalí** (la protagonista): `magali.webp` y `magali_triste.webp`.
-- **Portada** animada: `assets/fondos/portada.webp` (de `arte/fondos/portada.gif`, con `tool/convertir_medios.sh`).
+- **Portada** animada: `assets/fondos/portada.webp` (de `arte/fondos/portada.gif`, con `python3 -I canon/tool/convert_art.py portada`).
 - **Personajes del canon:** Caperucitas, Hada Madrina, Rocanón, dragones, hormigas.
 - **Personajes nuevos** (también sumados a `canon/assets/personajes/`): Vaca y Toro, Mono, Hadas, SirenaHadas, Animales, Lobo del Desierto, Lobos del Río y de la Laguna, Anita, Ancianos.
 - **Ícono de la app** (`assets/icon/icon.png`, 1024 × 1024): armado con `rocanon.webp` y la torta de pisos (`arte/objetos/pisos_torta.jpeg`) sobre el celeste `#60AFE1`. Para regenerarlo: `dart run flutter_launcher_icons`. Si después hay un dibujo propio del Rocanón con la torta, reemplazar ese archivo.

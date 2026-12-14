@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gramonia_core/gramonia_core.dart';
 
 import '../data/apps_conocidas.dart';
 import '../data/aventuras.dart';
@@ -11,7 +12,6 @@ import '../logica/aventura.dart';
 import '../logica/bloqueo.dart';
 import '../logica/clasificacion.dart';
 import '../logica/game_save.dart';
-import '../logica/genero.dart';
 import '../logica/inventario.dart';
 import '../logica/motor_aventuras.dart';
 import '../logica/sesion.dart';

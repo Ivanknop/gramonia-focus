@@ -1,7 +1,7 @@
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/textos.dart';
-import '../logica/genero.dart';
 import '../logica/sesion.dart';
 import '../servicios/plataforma.dart';
 import 'controlador.dart';
@@ -89,7 +89,9 @@ class _PausaPantallaState extends State<PausaPantalla> {
                   Center(
                     child: OutlinedText(
                       Textos.quererPausar(c.partida.nombre),
-                      style: tema.textTheme.headlineLarge!,
+                      style: tema.textTheme.headlineLarge!.copyWith(
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),

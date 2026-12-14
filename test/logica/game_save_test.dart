@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gramonia_core/logica.dart';
 import 'package:gramonia_focus/data/aventuras.dart';
 import 'package:gramonia_focus/logica/bloqueo.dart';
 import 'package:gramonia_focus/logica/clasificacion.dart';
 import 'package:gramonia_focus/logica/game_save.dart';
-import 'package:gramonia_focus/logica/genero.dart';
 import 'package:gramonia_focus/logica/sesion.dart';
 
 const min = 60 * 1000;

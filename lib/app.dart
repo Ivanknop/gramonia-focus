@@ -17,7 +17,7 @@ class GramoniaFocusApp extends StatelessWidget {
     return MaterialApp(
       title: Textos.appTitulo,
       debugShowCheckedModeBanner: false,
-      theme: gameTheme(),
+      theme: temaFocus(),
       home: ListenableBuilder(
         listenable: c,
         builder: (context, _) {

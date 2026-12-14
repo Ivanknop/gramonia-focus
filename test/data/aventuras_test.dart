@@ -83,7 +83,7 @@ void main() {
     final torta = motorAventuras.aventura('torta_rocanon')!;
     for (final f in [
       torta.premio!.imagen!,
-      'assets/personajes/magali_triste.webp',
+      'canon/assets/personajes/magali_triste.webp',
       'assets/fondos/portada.webp',
     ]) {
       expect(File(f).existsSync(), isTrue, reason: f);

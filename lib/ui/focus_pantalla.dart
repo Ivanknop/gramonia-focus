@@ -1,3 +1,4 @@
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/focus_datos.dart';
@@ -8,7 +9,6 @@ import '../logica/sesion.dart';
 import 'apps_pantalla.dart';
 import 'controlador.dart';
 import 'permisos_pantalla.dart';
-import 'tema.dart';
 import 'widgets.dart';
 
 /// Pestaña Focus: elegir y empezar una sesión, o la sesión en curso.
@@ -55,7 +55,7 @@ class _Preparar extends StatelessWidget {
         Center(
           child: OutlinedText(
             Textos.focusTitulo,
-            style: tema.textTheme.displaySmall!,
+            style: tema.textTheme.displaySmall!.copyWith(color: Colors.white),
           ),
         ),
         const SizedBox(height: 12),

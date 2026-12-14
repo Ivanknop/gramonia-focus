@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/focus_datos.dart';
@@ -104,7 +105,9 @@ class _PortadaState extends State<Portada> with SingleTickerProviderStateMixin {
               children: [
                 OutlinedText(
                   Textos.appTitulo,
-                  style: tema.textTheme.displayMedium!,
+                  style: tema.textTheme.displayMedium!.copyWith(
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(height: 32),
                 if (aventura != null) ...[

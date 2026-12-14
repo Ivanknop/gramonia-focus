@@ -1,7 +1,8 @@
 import 'dart:convert';
 
+import 'package:gramonia_core/logica.dart';
+
 import 'bloqueo.dart';
-import 'genero.dart';
 import 'inventario.dart';
 import 'motor_aventuras.dart';
 import 'sesion.dart';

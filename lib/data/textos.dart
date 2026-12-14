@@ -8,8 +8,9 @@
 /// tres variantes `{chico|chica|neutro}`; la neutra reformula.
 library;
 
+import 'package:gramonia_core/logica.dart';
+
 import '../logica/aventura.dart';
-import '../logica/genero.dart';
 
 abstract final class Textos {
   static const appTitulo = 'Gramonia Focus';
@@ -313,19 +314,10 @@ abstract final class Textos {
   static const nombrePerfil = 'Tu nombre';
   static const permisosBoton = 'Permisos';
   static const appsBoton = 'Apps que descansan';
-  static const licencias = 'Licencias';
-  static const creditosTitulo = 'Créditos';
 
-  /// Título y texto de cada parte de los créditos.
-  static const creditos = [
-    (
-      'Historia y personajes',
-      'Iván y Regina Knopoff y Lucía Girotti\nCuentos de Gramonia',
-    ),
-    ('Dibujos', 'Generados con Google Gemini a partir de los cuentos'),
-    ('Música', 'Path Through the Ferns, generada con Google Gemini'),
-  ];
-  static const creditosWeb = 'cuentosdegramonia.substack.com';
+  /// Coautora de Gramonia Focus (decidido por Iván). El resto de los
+  /// créditos es igual en todos los juegos y viene de gramonia_core.
+  static const creditosCoautores = 'Lucía Girotti';
 
   static String estadoSesion(String nombre) => switch (nombre) {
     'completada' => 'Completa',
@@ -410,7 +402,7 @@ abstract final class TextosTorta {
   static const dragones = 'Los dragones';
   static const caperucitas = 'Las Caperucitas';
   static const hadas = 'Las Hadas';
-  static const sirenaHadas = 'Las SirenaHadas';
+  static const sirenaHadas = 'Las SirenHadas';
   static const hormiguitas = 'Las Hormiguitas';
   static const animales = 'Los Animales';
   static const loboDesierto = 'El Lobo del Desierto';
@@ -481,7 +473,7 @@ abstract final class TextosTorta {
   );
   static const mCaracolas = (
     'Las caracolas',
-    'Las SirenaHadas buscan caracolas de colores.',
+    'Las SirenHadas buscan caracolas de colores.',
     'caracolas de todos los colores',
   );
   static const mFlores = (
@@ -596,7 +588,7 @@ abstract final class TextosTorta {
   static const hCaracolas = [
     (
       'narracion',
-      'Las SirenaHadas recorrieron la costa y se sumergieron hasta el fondo del mar en busca de los adornos más bonitos.',
+      'Las SirenHadas recorrieron la costa y se sumergieron hasta el fondo del mar en busca de los adornos más bonitos.',
     ),
     (
       'narracion',

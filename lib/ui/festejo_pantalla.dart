@@ -1,10 +1,10 @@
+import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/textos.dart';
 import '../logica/aventura.dart';
 import 'controlador.dart';
 import 'historias_pantalla.dart';
-import 'tema.dart';
 import 'widgets.dart';
 
 /// El festejo al completar una aventura: sus historias finales, una detrás
@@ -96,13 +96,15 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
             Center(
               child: OutlinedText(
                 Textos.festejoTitulo,
-                style: tema.textTheme.displaySmall!,
+                style: tema.textTheme.displaySmall!.copyWith(
+                  color: Colors.white,
+                ),
               ),
             ),
             const SizedBox(height: 16),
             const Center(
               child: Dibujo(
-                'assets/personajes/rocanon_animado.webp',
+                'canon/assets/personajes/rocanon_animado.webp',
                 size: 160,
               ),
             ),
