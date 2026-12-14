@@ -10,8 +10,8 @@ import 'ui/controlador.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses(
-    nunitoLicense: 'assets/fonts/Nunito/OFL.txt',
-    luckiestGuyLicense: 'assets/fonts/LuckiestGuy/LICENSE.txt',
+    nunitoLicense: 'canon/assets/fuentes/Nunito/OFL.txt',
+    luckiestGuyLicense: 'canon/assets/fuentes/LuckiestGuy/LICENSE.txt',
   );
   final c = Controlador(
     almacen: AlmacenArchivo(),

@@ -16,6 +16,7 @@ Es una app hecha por Iván: explicá los pasos en español simple.
 
 - Las reglas comunes (textos en `lib/data/textos.dart`, partidas que no se pierden, keystore, `flutter analyze` y `flutter test` antes de terminar) están en el canon: `canon/juegos.md`, "Stack común".
 - La lógica del juego en Dart puro, sin Flutter, con tests unitarios. De `gramonia_core`, la lógica importa solo `package:gramonia_core/logica.dart` (reloj y género).
+- **Personajes y tipografías salen del canon** (`canon/assets/personajes/`, `canon/assets/fuentes/`), sin copias en `assets/`. Cada dibujo se declara uno por uno en el pubspec, para que el APK lleve solo los que se usan (`test/data/dibujos_canon_test.dart`). Un personaje nuevo se suma primero al canon.
 - Lo común viene de `gramonia_core` (`canon/packages/gramonia_core`): género, tema, `OutlinedText` y créditos. `lib/ui/tema.dart` tiene solo lo propio de Focus (`azulNoche`, `temaFocus`). Créditos: los del canon, con Lucía Girotti como coautora (decidido por Iván, 2026-12-13).
 
 ## Reglas propias de este juego
@@ -33,7 +34,7 @@ Es una app hecha por Iván: explicá los pasos en español simple.
 - **Apps permitidas automáticas:** la regla está en `lib/logica/clasificacion.dart` y los paquetes conocidos en `lib/data/apps_conocidas.dart`. Lo que se cambia a mano (`PreferenciasBloqueo.aMano`) no se vuelve a pisar. Navegadores: bloqueados enteros (ni Accesibilidad ni VPN).
 - **Portada:** la app abre siempre ahí, salvo que se vuelva desde un aviso. Primero el dibujo animado solo (1 segundo) y después aparecen despacio el título y los botones. La primera vez se pregunta nombre (opcional, queda en el celular), cómo hablarle y qué cuento empezar. Cada aventura es un solo cuento en partes (`Historia`), que se abren al avanzar. La primera parte se muestra sola una sola vez (`GameSave.primerCuentoVisto`).
 - **Música** (`lib/servicios/musica.dart`): no pide el foco de audio, para no cortar la de otra app. Fondos y música se convierten con `tool/convertir_medios.sh`.
-- Protagonista: Magalí, una niña que va a la escuela; no es Caperucita (antes Sofía; decidido por Iván, 2026-11-30). Su dibujo: `assets/personajes/magali.webp`.
+- Protagonista: Magalí, una niña que va a la escuela; no es Caperucita (antes Sofía; decidido por Iván, 2026-11-30). Su dibujo: `canon/assets/personajes/magali.webp`.
 
 ## Comandos útiles
 

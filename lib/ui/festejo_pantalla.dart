@@ -104,7 +104,7 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
             const SizedBox(height: 16),
             const Center(
               child: Dibujo(
-                'assets/personajes/rocanon_animado.webp',
+                'canon/assets/personajes/rocanon_animado.webp',
                 size: 160,
               ),
             ),

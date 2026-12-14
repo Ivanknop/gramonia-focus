@@ -13,7 +13,7 @@ No falta ninguno.
 
 ## Cómo pedirlos
 
-1. Abrí en Gemini uno de los dibujos que ya hay (por ejemplo `assets/objetos/huevos.webp` o `assets/personajes/rocanon.webp`) y adjuntalo, para que copie el estilo.
+1. Abrí en Gemini uno de los dibujos que ya hay (por ejemplo `assets/objetos/huevos.webp` o `canon/assets/personajes/rocanon.webp`) y adjuntalo, para que copie el estilo.
 2. Pegá el **prompt base** y después el del dibujo.
 3. Guardá el original en `arte/objetos/<id>.jpeg` o `arte/personajes/<id>.jpeg` (el nombre es el `id` de la tabla).
 
@@ -30,7 +30,7 @@ Mejor **fondo blanco liso** que "fondo transparente": Gemini no hace transparenc
   Rellena el fondo desde el borde y frena en el contorno: no les saca a los personajes lo blanco de adentro (barbas, alas, pelo).
 - **Fondo blanco liso y nada blanco pegado al borde del dibujo:** también sirve `python3 -I tool/convert_art.py <id>` (el de gramonia-steps).
 - Los dos dejan el `.webp` en `assets/objetos/` (256 × 256) o `assets/personajes/` (512 × 512). Revisalo a ojo sobre un fondo oscuro.
-- Si es un personaje del canon, copialo también a `canon/assets/personajes/`.
+- Si es un personaje del canon, no queda en `assets/personajes/`: va a `canon/assets/personajes/` (en el repo gramonia-canon) y se declara en el pubspec.
 
 ## Ya están
 

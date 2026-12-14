@@ -31,26 +31,44 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/personajes/
     - assets/objetos/
     - assets/fondos/
     - assets/musica/
-    - assets/fonts/Nunito/OFL.txt
-    - assets/fonts/LuckiestGuy/LICENSE.txt
+    # Personajes del canon, uno por uno: solo los que usa el juego van al APK.
+    - canon/assets/personajes/ancianos.webp
+    - canon/assets/personajes/animales.webp
+    - canon/assets/personajes/anita.webp
+    - canon/assets/personajes/caperucita_espalda.webp
+    - canon/assets/personajes/dragones.webp
+    - canon/assets/personajes/hada_madrina.webp
+    - canon/assets/personajes/hadas.webp
+    - canon/assets/personajes/hormigas.webp
+    - canon/assets/personajes/lobo_desierto.webp
+    - canon/assets/personajes/lobos_rio_laguna.webp
+    - canon/assets/personajes/magali.webp
+    - canon/assets/personajes/magali_triste.webp
+    - canon/assets/personajes/mono.webp
+    - canon/assets/personajes/rocanon.webp
+    - canon/assets/personajes/rocanon_animado.webp
+    - canon/assets/personajes/sirenhadas.webp
+    - canon/assets/personajes/vaca_toro.webp
+    # Licencias de las tipografías del canon (Créditos → Ver las licencias).
+    - canon/assets/fuentes/Nunito/OFL.txt
+    - canon/assets/fuentes/LuckiestGuy/LICENSE.txt
 
-  # Tipografías del canon (canon/estilo/visual.md), copiadas de canon/assets/fuentes/.
+  # Tipografías del canon (canon/estilo/visual.md), desde canon/assets/fuentes/.
   fonts:
     - family: LuckiestGuy
       fonts:
-        - asset: assets/fonts/LuckiestGuy/LuckiestGuy-Regular.ttf
+        - asset: canon/assets/fuentes/LuckiestGuy/LuckiestGuy-Regular.ttf
     - family: Nunito
       fonts:
-        - asset: assets/fonts/Nunito/static/Nunito-Regular.ttf
-        - asset: assets/fonts/Nunito/static/Nunito-Italic.ttf
+        - asset: canon/assets/fuentes/Nunito/static/Nunito-Regular.ttf
+        - asset: canon/assets/fuentes/Nunito/static/Nunito-Italic.ttf
           style: italic
-        - asset: assets/fonts/Nunito/static/Nunito-Bold.ttf
+        - asset: canon/assets/fuentes/Nunito/static/Nunito-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Nunito/static/Nunito-ExtraBold.ttf
+        - asset: canon/assets/fuentes/Nunito/static/Nunito-ExtraBold.ttf
           weight: 800
 
 # Ícono de la app: el Rocanón con la torta, sobre el celeste del canon.

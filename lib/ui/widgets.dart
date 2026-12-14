@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logica/game_save.dart';
 
-const dibujoMagali = 'assets/personajes/magali.webp';
-const dibujoMagaliTriste = 'assets/personajes/magali_triste.webp';
+const dibujoMagali = 'canon/assets/personajes/magali.webp';
+const dibujoMagaliTriste = 'canon/assets/personajes/magali_triste.webp';
 
 Future<void> abrirPantalla(BuildContext context, Widget pantalla) =>
     Navigator.of(context)
