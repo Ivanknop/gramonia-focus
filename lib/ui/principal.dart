@@ -104,6 +104,7 @@ class _PrincipalState extends State<Principal> {
 
   @override
   Widget build(BuildContext context) {
+    final nuevas = c.historiasNuevas;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -139,28 +140,39 @@ class _PrincipalState extends State<Principal> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.timer_outlined),
             selectedIcon: Icon(Icons.timer),
             label: Textos.tabFocus,
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.map_outlined),
             selectedIcon: Icon(Icons.map),
             label: Textos.tabGramonia,
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.inventory_2_outlined),
             selectedIcon: Icon(Icons.inventory_2),
             label: Textos.tabColeccion,
           ),
+          // Si hay una parte nueva del cuento, la pestaña lo avisa.
           NavigationDestination(
-            icon: Icon(Icons.auto_stories_outlined),
-            selectedIcon: Icon(Icons.auto_stories),
+            icon: Badge(
+              key: const ValueKey('historias-novedad'),
+              isLabelVisible: nuevas > 0,
+              label: Text('$nuevas'),
+              child: const Icon(Icons.auto_stories_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: nuevas > 0,
+              label: Text('$nuevas'),
+              child: const Icon(Icons.auto_stories),
+            ),
             label: Textos.tabHistorias,
+            tooltip: nuevas > 0 ? Textos.hayNovedad : null,
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: Textos.tabPerfil,

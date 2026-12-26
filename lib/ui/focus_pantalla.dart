@@ -3,12 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/focus_datos.dart';
 import '../data/textos.dart';
-import '../logica/aventura.dart';
-import '../logica/bloqueo.dart';
 import '../logica/sesion.dart';
 import 'apps_pantalla.dart';
 import 'controlador.dart';
 import 'permisos_pantalla.dart';
+import 'tema.dart';
 import 'widgets.dart';
 
 /// Pestaña Focus: elegir y empezar una sesión, o la sesión en curso.
@@ -23,10 +22,12 @@ class FocusPantalla extends StatelessWidget {
       listenable: c,
       builder: (context, _) {
         final s = c.sesion;
-        return SafeArea(
-          child: s == null || !s.estado(c.ahora).enCurso
-              ? _Preparar(c: c)
-              : _EnCurso(c: c, s: s),
+        return FondoPastel(
+          child: SafeArea(
+            child: s == null || !s.estado(c.ahora).enCurso
+                ? _Preparar(c: c)
+                : _EnCurso(c: c, s: s),
+          ),
         );
       },
     );
@@ -37,6 +38,16 @@ class FocusPantalla extends StatelessWidget {
 // Antes de empezar
 // ════════════════════════════════════════════════════════════════════════
 
+/// Un botón grande y colorido, con letra oscura (se lee sobre el pastel).
+ButtonStyle _botonGrande(Color color) => FilledButton.styleFrom(
+  backgroundColor: color,
+  foregroundColor: Pastel.tinta,
+  minimumSize: const Size.fromHeight(60),
+  textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+);
+
+/// Solo lo necesario: qué se junta, cuánto tiempo y empezar. Las apps que
+/// descansan, los descansos y los permisos se cambian desde el Perfil.
 class _Preparar extends StatelessWidget {
   const _Preparar({required this.c});
 
@@ -44,6 +55,7 @@ class _Preparar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (c.tutorialPendiente) return _Tutorial(c: c);
     final tema = Theme.of(context);
     final f = c.partida.focus;
     final pausaMax = f.minutos * 60 * 1000 * porcentajePausaMaxima ~/ 100;
@@ -61,9 +73,8 @@ class _Preparar extends StatelessWidget {
         const SizedBox(height: 12),
         _QueJuntamos(c: c),
         const SizedBox(height: 16),
-
-        // Duración.
         Panel(
+          color: Pastel.celeste,
           child: Column(
             children: [
               Text(
@@ -75,7 +86,11 @@ class _Preparar extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  IconButton.filledTonal(
+                  IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: Pastel.papel,
+                      foregroundColor: Pastel.tinta,
+                    ),
                     tooltip: Textos.menosMinutos,
                     icon: const Icon(Icons.remove),
                     onPressed: f.minutos > c.minutosMinimoElegible
@@ -90,10 +105,16 @@ class _Preparar extends StatelessWidget {
                       Textos.minutos(f.minutos),
                       key: const ValueKey('minutos'),
                       textAlign: TextAlign.center,
-                      style: tema.textTheme.headlineMedium,
+                      style: tema.textTheme.headlineMedium!.copyWith(
+                        color: Pastel.tinta,
+                      ),
                     ),
                   ),
-                  IconButton.filledTonal(
+                  IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: Pastel.papel,
+                      foregroundColor: Pastel.tinta,
+                    ),
                     tooltip: Textos.masMinutos,
                     icon: const Icon(Icons.add),
                     onPressed: f.minutos < minutosMaximo
@@ -110,10 +131,13 @@ class _Preparar extends StatelessWidget {
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: [
-                  for (final m in sugeridas)
+                  for (final (i, m) in sugeridas.indexed)
                     ChoiceChip(
                       label: Text(Textos.minutos(m)),
                       selected: f.minutos == m,
+                      backgroundColor: Pastel.papel,
+                      selectedColor:
+                          Pastel.globos[i % Pastel.globos.length],
                       onSelected: (_) => c.elegirMinutos(m),
                     ),
                 ],
@@ -127,95 +151,12 @@ class _Preparar extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-
-        // Apps que descansan y permisos.
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                Textos.appsPanelTitulo,
-                textAlign: TextAlign.center,
-                style: tema.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              const Text(Textos.focusAyuda, textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text(
-                _resumenApps(c.partida.bloqueo),
-                textAlign: TextAlign.center,
-                style: tema.textTheme.titleSmall,
-              ),
-              Center(
-                child: TextButton.icon(
-                  key: const ValueKey('elegir-apps'),
-                  onPressed: () => abrirApps(context, c),
-                  icon: const Icon(Icons.apps),
-                  label: const Text(Textos.elegirApps),
-                ),
-              ),
-              if (c.faltaPermiso) ...[
-                Text(
-                  Textos.faltanPermisos,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: tema.colorScheme.error),
-                ),
-                Center(
-                  child: TextButton.icon(
-                    key: const ValueKey('ver-permisos'),
-                    onPressed: () => abrirPermisos(context, c),
-                    icon: const Icon(Icons.lock_open),
-                    label: const Text(Textos.verComo),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Descansos.
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                Textos.descansosTitulo,
-                textAlign: TextAlign.center,
-                style: tema.textTheme.titleMedium,
-              ),
-              for (final o in opcionesDescanso)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Center(
-                    child: ChoiceChip(
-                      label: Text(Textos.descanso(o.id)),
-                      selected: f.descansoId == o.id,
-                      onSelected: (_) => c.elegirDescanso(o.id),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        FilledButton.icon(
-          key: const ValueKey('empezar'),
-          // Si falta algo, lleva a donde se resuelve.
-          onPressed: c.faltaPermiso
-              ? () => abrirPermisos(context, c)
-              : c.faltanApps
-              ? () => abrirApps(context, c)
-              : c.puedeEmpezar
-              ? c.empezar
-              : null,
-          icon: const Icon(Icons.play_arrow),
-          label: const Padding(
-            padding: EdgeInsets.all(12),
-            child: Text(Textos.empezar),
-          ),
-        ),
+        if (c.faltaPermiso) ...[
+          const SizedBox(height: 12),
+          _FaltanPermisos(c: c),
+        ],
+        const SizedBox(height: 20),
+        _BotonEmpezar(c: c, texto: Textos.empezar),
         const SizedBox(height: 24),
       ],
     );
@@ -230,10 +171,181 @@ class _Preparar extends StatelessWidget {
   }
 }
 
-String _resumenApps(PreferenciasBloqueo b) =>
-    b.modo == ModoLista.todasMenosPermitidas
-    ? Textos.todasMenosPermitidas
-    : Textos.appsElegidas(b.bloqueadas.length);
+/// Si falta algo, lleva a donde se resuelve.
+class _BotonEmpezar extends StatelessWidget {
+  const _BotonEmpezar({required this.c, required this.texto});
+
+  final Controlador c;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    key: const ValueKey('empezar'),
+    style: _botonGrande(Pastel.duraznoVivo),
+    onPressed: c.faltaPermiso
+        ? () => abrirPermisos(context, c)
+        : c.faltanApps
+        ? () => abrirApps(context, c)
+        : c.puedeEmpezar
+        ? c.empezar
+        : null,
+    icon: const Icon(Icons.play_arrow_rounded, size: 32),
+    label: Text(texto),
+  );
+}
+
+class _FaltanPermisos extends StatelessWidget {
+  const _FaltanPermisos({required this.c});
+
+  final Controlador c;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    color: Pastel.rosa,
+    child: Column(
+      children: [
+        const Text(Textos.faltanPermisos, textAlign: TextAlign.center),
+        TextButton.icon(
+          key: const ValueKey('ver-permisos'),
+          onPressed: () => abrirPermisos(context, c),
+          icon: const Icon(Icons.lock_open),
+          label: const Text(Textos.verComo),
+        ),
+      ],
+    ),
+  );
+}
+
+/// La primera vez: Magalí explica, guía con los permisos y propone un focus
+/// de prueba de 1 minuto.
+class _Tutorial extends StatelessWidget {
+  const _Tutorial({required this.c});
+
+  final Controlador c;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final permisos = !c.faltaPermiso;
+    final apps = !c.faltanApps;
+    return ListView(
+      key: const ValueKey('tutorial'),
+      padding: const EdgeInsets.all(16),
+      children: [
+        Center(
+          child: OutlinedText(
+            Textos.tutorialTitulo,
+            style: tema.textTheme.displaySmall!.copyWith(color: Colors.white),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Center(child: Dibujo(dibujoMagali, size: 130, icono: Icons.face)),
+        Panel(
+          color: Pastel.papel,
+          child: Text(
+            conGenero(Textos.tutorialTexto, c.partida.genero),
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodyLarge,
+          ),
+        ),
+        const SizedBox(height: 12),
+        _PasoTutorial(
+          numero: 1,
+          color: Pastel.lila,
+          titulo: Textos.tutorialPaso1,
+          texto: permisos
+              ? Textos.tutorialPaso1Listo
+              : Textos.tutorialPaso1Falta,
+          listo: permisos,
+          boton: TextButton.icon(
+            key: const ValueKey('tutorial-permisos'),
+            onPressed: () => abrirPermisos(context, c),
+            icon: const Icon(Icons.lock_open),
+            label: const Text(Textos.tutorialVerPermisos),
+          ),
+        ),
+        _PasoTutorial(
+          numero: 2,
+          color: Pastel.menta,
+          titulo: Textos.tutorialPaso2,
+          texto: apps ? Textos.tutorialPaso2Listo : null,
+          listo: apps,
+          boton: apps
+              ? null
+              : TextButton.icon(
+                  key: const ValueKey('elegir-apps'),
+                  onPressed: () => abrirApps(context, c),
+                  icon: const Icon(Icons.apps),
+                  label: const Text(Textos.tutorialElegirApps),
+                ),
+        ),
+        _PasoTutorial(
+          numero: 3,
+          color: Pastel.amarillo,
+          titulo: Textos.tutorialPaso3,
+          texto: Textos.tutorialPaso3Texto,
+          listo: false,
+        ),
+        const SizedBox(height: 12),
+        _BotonEmpezar(c: c, texto: Textos.tutorialEmpezar),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _PasoTutorial extends StatelessWidget {
+  const _PasoTutorial({
+    required this.numero,
+    required this.color,
+    required this.titulo,
+    required this.listo,
+    this.texto,
+    this.boton,
+  });
+
+  final int numero;
+  final Color color;
+  final String titulo;
+  final String? texto;
+  final bool listo;
+  final Widget? boton;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Panel(
+        color: color,
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              backgroundColor: Pastel.papel,
+              foregroundColor: Pastel.tinta,
+              child: listo
+                  ? const Icon(Icons.check_rounded)
+                  : Text('$numero', style: tema.textTheme.titleMedium),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titulo, style: tema.textTheme.titleMedium),
+                  if (texto != null) Text(texto!),
+                  ?boton,
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 void abrirApps(BuildContext context, Controlador c) =>
     abrirPantalla(context, AppsPantalla(c: c));
@@ -241,7 +353,7 @@ void abrirApps(BuildContext context, Controlador c) =>
 void abrirPermisos(BuildContext context, Controlador c) =>
     abrirPantalla(context, PermisosPantalla(c: c));
 
-/// Qué se va a juntar en la próxima sesión.
+/// Qué se va a juntar en la próxima sesión: la misión que sigue del cuento.
 class _QueJuntamos extends StatelessWidget {
   const _QueJuntamos({required this.c});
 
@@ -253,6 +365,7 @@ class _QueJuntamos extends StatelessWidget {
     final p = c.proxima;
     if (p == null) {
       return const Panel(
+        color: Pastel.menta,
         child: Text(Textos.nadaParaJuntar, textAlign: TextAlign.center),
       );
     }
@@ -260,39 +373,28 @@ class _QueJuntamos extends StatelessWidget {
     final o = a.objeto(m.objetoId);
     final inv = c.partida.inventario;
     return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      color: Pastel.papel,
+      child: Row(
         children: [
-          Text(
-            Textos.queJuntamos,
-            textAlign: TextAlign.center,
-            style: tema.textTheme.labelMedium,
-          ),
-          const SizedBox(height: 4),
-          Center(
-            child: Dibujo(o?.imagen, size: 72, icono: Icons.cake_outlined),
-          ),
-          Text(
-            m.titulo,
-            textAlign: TextAlign.center,
-            style: tema.textTheme.titleMedium,
-          ),
-          Text(
-            a.nombre,
-            textAlign: TextAlign.center,
-            style: tema.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 4),
-          Progreso(c.motor.juntado(m, inv) / m.necesarios, alto: 6),
-          Text(
-            Textos.progresoMision(c.motor.juntado(m, inv), m.necesarios),
-            textAlign: TextAlign.center,
-            style: tema.textTheme.bodySmall,
-          ),
-          Center(
-            child: TextButton(
-              onPressed: () => elegirMision(context, c),
-              child: const Text(Textos.cambiarMision),
+          Dibujo(o?.imagen, size: 72, icono: Icons.cake_outlined),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(Textos.queJuntamos, style: tema.textTheme.labelMedium),
+                Text(m.titulo, style: tema.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Progreso(
+                  c.motor.juntado(m, inv) / m.necesarios,
+                  alto: 8,
+                  color: Pastel.duraznoVivo,
+                ),
+                Text(
+                  Textos.progresoMision(c.motor.juntado(m, inv), m.necesarios),
+                  style: tema.textTheme.bodySmall,
+                ),
+              ],
             ),
           ),
         ],
@@ -301,46 +403,11 @@ class _QueJuntamos extends StatelessWidget {
   }
 }
 
-/// Lista de misiones que se pueden elegir, de todas las aventuras.
-Future<void> elegirMision(BuildContext context, Controlador c) {
-  final inv = c.partida.inventario;
-  final opciones = <(Aventura, Mision)>[
-    for (final a in c.motor.jugables(inv))
-      for (final m in c.motor.elegibles(a, inv)) (a, m),
-  ];
-  final actual = c.proxima;
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => ListView(
-      shrinkWrap: true,
-      children: [
-        for (final (a, m) in opciones)
-          ListTile(
-            leading: Dibujo(
-              a.objeto(m.objetoId)?.imagen,
-              size: 40,
-              icono: Icons.cake_outlined,
-            ),
-            title: Text(m.titulo),
-            subtitle: Text(
-              '${a.nombre} · ${Textos.progresoMision(c.motor.juntado(m, inv), m.necesarios)}',
-            ),
-            trailing: actual?.$2.id == m.id ? const Icon(Icons.check) : null,
-            onTap: () {
-              c.elegirMision(a, m);
-              Navigator.of(context).pop();
-            },
-          ),
-      ],
-    ),
-  );
-}
-
 // ════════════════════════════════════════════════════════════════════════
 // Sesión en curso
 // ════════════════════════════════════════════════════════════════════════
 
+/// El reloj grande y lo justo: qué se junta, pausa y descanso.
 class _EnCurso extends StatelessWidget {
   const _EnCurso({required this.c, required this.s});
 
@@ -353,20 +420,16 @@ class _EnCurso extends StatelessWidget {
     final t = c.ahora;
     final estado = s.estado(t);
     final foco = estado == EstadoSesion.activa;
-    // Una sesión vieja en modo normal no bloquea nada.
-    final bloquea = s.config.modo == ModoFocus.profundo;
     final hecho = s.focoHecho(t);
     final prox = s.proximoDescanso(t);
     final mision = c.motor.aventura(s.aventuraId)?.mision(s.misionId ?? '');
 
     final (etiqueta, color) = switch (estado) {
-      EstadoSesion.pausada => (Textos.estadoPausa, tema.colorScheme.tertiary),
-      EstadoSesion.descanso => (
-        Textos.estadoDescanso,
-        tema.colorScheme.secondary,
-      ),
-      _ => (Textos.estadoActiva, tema.colorScheme.primary),
+      EstadoSesion.pausada => (Textos.estadoPausa, Pastel.lilaVivo),
+      EstadoSesion.descanso => (Textos.estadoDescanso, Pastel.mentaViva),
+      _ => (Textos.estadoActiva, Pastel.duraznoVivo),
     };
+    final chico = tema.textTheme.bodyMedium!.copyWith(color: Pastel.tinta);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -376,41 +439,50 @@ class _EnCurso extends StatelessWidget {
             key: const ValueKey('estado'),
             label: Text(
               etiqueta,
-              style: tema.textTheme.titleMedium!.copyWith(
-                color: tema.colorScheme.onPrimary,
-              ),
+              style: tema.textTheme.titleMedium!.copyWith(color: Pastel.tinta),
             ),
             backgroundColor: color,
+            side: BorderSide.none,
           ),
         ),
         const SizedBox(height: 16),
         Center(
           child: SizedBox(
-            width: 260,
-            height: 260,
+            width: 270,
+            height: 270,
             child: Stack(
               alignment: Alignment.center,
               children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    color: Pastel.papel,
+                    shape: BoxShape.circle,
+                  ),
+                ),
                 SizedBox.expand(
                   child: CircularProgressIndicator(
                     value: hecho / s.config.focoMs,
-                    strokeWidth: 14,
+                    strokeWidth: 16,
+                    strokeCap: StrokeCap.round,
                     color: color,
-                    backgroundColor: color.withValues(alpha: 0.2),
+                    backgroundColor: color.withValues(alpha: 0.25),
                   ),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Dibujo(dibujoMagali, size: 90, icono: Icons.face),
+                    const Dibujo(dibujoMagali, size: 90, icono: Icons.face),
                     Text(
                       Textos.reloj(s.focoRestante(t)),
                       key: const ValueKey('reloj'),
-                      style: tema.textTheme.displaySmall,
+                      style: tema.textTheme.displaySmall!.copyWith(
+                        color: Pastel.tinta,
+                      ),
                     ),
                     if (!foco)
                       Text(
                         Textos.vuelveEn(Textos.duracion(s.restanteDelTramo(t))),
+                        style: chico,
                       ),
                   ],
                 ),
@@ -419,130 +491,87 @@ class _EnCurso extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Panel(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              Expanded(
-                child: _Dato(
-                  Textos.totalElegido,
-                  Textos.duracion(s.config.focoMs),
-                ),
-              ),
-              Expanded(
-                child: _Dato(
-                  Textos.transcurrido,
-                  Textos.duracion(s.transcurrido(t)),
-                ),
-              ),
-              Expanded(
-                child: _Dato(
-                  Textos.restante,
-                  Textos.duracion(s.focoRestante(t)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
         if (mision != null)
-          Text(Textos.juntandoPara(mision.titulo), textAlign: TextAlign.center),
-        if (bloquea && foco)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Center(
-              child: ActionChip(
-                avatar: const Icon(Icons.do_not_disturb_on_outlined),
-                label: Text(
-                  c.partida.bloqueo.modo == ModoLista.todasMenosPermitidas
-                      ? Textos.todasDescansando
-                      : Textos.appsDescansando(
-                          c.partida.bloqueo.bloqueadas.length,
-                        ),
-                ),
-                onPressed: () => abrirApps(context, c),
-              ),
-            ),
+          Text(
+            Textos.juntandoPara(mision.titulo),
+            textAlign: TextAlign.center,
+            style: tema.textTheme.titleMedium!.copyWith(color: Pastel.tinta),
           ),
         if (prox != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              Textos.proximoDescanso(Textos.duracion(prox - t)),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        if (!s.tieneDescansos && foco)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              Textos.sinDescansos,
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodySmall,
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            s.pausaDisponible(t) > 0
-                ? Textos.pausaQueda(Textos.duracion(s.pausaDisponible(t)))
-                : Textos.sinPausa,
+          Text(
+            Textos.proximoDescanso(Textos.duracion(prox - t)),
             textAlign: TextAlign.center,
-            style: tema.textTheme.bodySmall,
+            style: chico,
           ),
+        Text(
+          s.pausaDisponible(t) > 0
+              ? Textos.pausaQueda(Textos.duracion(s.pausaDisponible(t)))
+              : Textos.sinPausa,
+          textAlign: TextAlign.center,
+          style: chico,
         ),
         const SizedBox(height: 20),
         switch (estado) {
           EstadoSesion.activa => Row(
             children: [
               Expanded(
-                child: FilledButton.tonalIcon(
+                child: FilledButton.icon(
                   key: const ValueKey('pausar'),
+                  style: _botonGrande(Pastel.lila),
                   onPressed: s.puedePausar(t) ? c.pausar : null,
-                  icon: const Icon(Icons.pause),
+                  icon: const Icon(Icons.pause_rounded),
                   label: const Text(Textos.pausar),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  key: const ValueKey('descansar'),
-                  onPressed: s.puedeDescansar(t) ? c.descansar : null,
-                  icon: const Icon(Icons.local_cafe_outlined),
-                  label: const Text(Textos.descansarAhora),
+              if (s.tieneDescansos) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const ValueKey('descansar'),
+                    style: _botonGrande(Pastel.menta),
+                    onPressed: s.puedeDescansar(t) ? c.descansar : null,
+                    icon: const Icon(Icons.local_cafe_outlined),
+                    label: const FittedBox(child: Text(Textos.descansarAhora)),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           EstadoSesion.pausada => FilledButton.icon(
             key: const ValueKey('reanudar'),
+            style: _botonGrande(Pastel.duraznoVivo),
             onPressed: c.reanudar,
-            icon: const Icon(Icons.play_arrow),
+            icon: const Icon(Icons.play_arrow_rounded),
             label: const Text(Textos.reanudar),
           ),
           _ => FilledButton.icon(
             key: const ValueKey('volver-ya'),
+            style: _botonGrande(Pastel.duraznoVivo),
             onPressed: c.reanudar,
-            icon: const Icon(Icons.play_arrow),
+            icon: const Icon(Icons.play_arrow_rounded),
             label: const Text(Textos.volverYa),
           ),
         },
         const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const ValueKey('terminar'),
-          onPressed: () => confirmarTerminar(context, c),
-          icon: const Icon(Icons.stop),
-          label: const Text(Textos.terminar),
-        ),
-        if (c.debug) ...[
-          const SizedBox(height: 12),
-          TextButton.icon(
-            key: const ValueKey('adelantar-30'),
-            onPressed: c.adelantar30,
-            icon: const Icon(Icons.fast_forward),
-            label: const Text(Textos.adelantar30),
+        Center(
+          child: TextButton.icon(
+            key: const ValueKey('terminar'),
+            style: TextButton.styleFrom(foregroundColor: Pastel.tinta),
+            onPressed: () => confirmarTerminar(context, c),
+            icon: const Icon(Icons.stop_rounded),
+            label: const Text(Textos.terminar),
           ),
-        ],
+        ),
+        if (c.debug)
+          Center(
+            child: TextButton.icon(
+              key: const ValueKey('adelantar-30'),
+              style: TextButton.styleFrom(foregroundColor: Pastel.tinta),
+              onPressed: c.adelantar30,
+              icon: const Icon(Icons.fast_forward),
+              label: const Text(Textos.adelantar30),
+            ),
+          ),
       ],
     );
   }
@@ -579,30 +608,4 @@ Future<void> confirmarTerminar(BuildContext context, Controlador c) async {
     chico: Textos.terminarSi,
   );
   if (si) await c.terminar();
-}
-
-class _Dato extends StatelessWidget {
-  const _Dato(this.titulo, this.valor);
-
-  final String titulo;
-  final String valor;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Column(
-      children: [
-        Text(
-          titulo,
-          textAlign: TextAlign.center,
-          style: tema.textTheme.labelMedium,
-        ),
-        Text(
-          valor,
-          textAlign: TextAlign.center,
-          style: tema.textTheme.titleMedium,
-        ),
-      ],
-    );
-  }
 }

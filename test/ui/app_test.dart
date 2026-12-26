@@ -97,10 +97,17 @@ Future<void> tocar(WidgetTester tester, String clave) async {
   await tester.tap(f);
 }
 
+/// Ya jugó una vez (el focus de prueba del tutorial está hecho).
 const conGenero =
     '{"version":2,"jugador":{"genero":"chica"},"focus":{"minutos":25,"descanso":"sin"},'
     '"bloqueo":{"modo":"soloElegidas","bloqueadas":["com.ejemplo.juego"],"permitidas":[],"aMano":[]},'
-    '"primerCuentoVisto":true}';
+    '"primerCuentoVisto":true,"historial":[{"id":"prueba","config":{"modo":"profundo",'
+    '"foco":60000,"pausaMax":6000,"descansoCada":null,"descanso":0},"creada":1,'
+    '"tramos":[{"t":"foco","d":1,"h":60001}],"cortadaEn":null,'
+    '"aventura":"torta_rocanon","mision":"torta_huevos","minimo":60000}]}';
+
+/// Recién empieza: todavía no hizo el tutorial.
+final sinJugar = conGenero.replaceFirst(RegExp(r',"historial":.*\]\}$'), '}');
 
 /// Una app que descansa.
 const juego = AppBloqueada('com.ejemplo.juego', 'Juego');
@@ -164,9 +171,10 @@ void main() {
     expect(c.partida.genero, Genero.chica);
     expect(c.partida.aventuraElegida, 'torta_rocanon');
 
-    // El primer cuento, con su imagen.
+    // El primer cuento, con su imagen. OutlinedText dibuja el título dos
+    // veces (contorno y relleno).
     final (_, h) = c.motor.primerCuento()!;
-    expect(find.text(h.titulo), findsOneWidget);
+    expect(find.text(h.titulo), findsWidgets);
     expect(find.byType(IlustracionCuento), findsOneWidget);
     for (var i = 1; i < h.lineas.length; i++) {
       await tester.tap(find.byKey(const ValueKey('cuento-tocar')));
@@ -174,7 +182,8 @@ void main() {
     }
     await tocar(tester, 'cuento-seguir');
     await tester.pump();
-    expect(find.text(Textos.cuantoTiempo), findsOneWidget);
+    // La primera vez, el tutorial.
+    expect(find.byKey(const ValueKey('tutorial')), findsOneWidget);
     expect(c.partida.historiasLeidas, contains(h.id));
 
     // La próxima vez ya no aparece.
@@ -233,8 +242,8 @@ void main() {
     expect(find.text(Textos.partesAbiertas(1, a.historias.length)), findsOne);
     expect(find.text(a.historias[0].titulo), findsOneWidget);
     expect(find.text(a.historias[1].titulo), findsNothing);
-    expect(find.text(Textos.parteCerrada('Los huevos')), findsOneWidget);
     await tocarYEsperar(tester, 'parte-torta_intro');
+    // Nueva: se lee tocando, de a una línea.
     for (var i = 1; i < a.historias[0].lineas.length; i++) {
       await tester.tap(find.byKey(const ValueKey('cuento-tocar')));
       await tester.pumpAndSettle();
@@ -242,6 +251,87 @@ void main() {
     // Sigue: el FIN es solo de la última parte.
     expect(find.text(Textos.continuara).hitTestable(), findsOneWidget);
     expect(find.text(Textos.fin), findsNothing);
+    // Las cerradas no están en el libro.
+    expect(find.text('1 / 1'), findsOneWidget);
+  });
+
+  testWidgets('una parte nueva: aviso en la pestaña y se lee tocando', (
+    tester,
+  ) async {
+    final torta = motorAventuras.aventura('torta_rocanon')!;
+    final huevos = torta.mision('torta_huevos')!;
+    final g = GameSave.decode(
+      conGenero,
+      focusInicial: const PreferenciasFocus(minutos: 25),
+    ).copyWith(
+      historiasLeidas: {'torta_intro'},
+      inventario: Inventario([
+        Otorgamiento(
+          sesionId: 'previa',
+          aventuraId: torta.id,
+          misionId: huevos.id,
+          objetoId: huevos.objetoId,
+          cantidad: huevos.necesarios,
+          fecha: 1,
+        ),
+      ]),
+    );
+    final (c, _, _, _) = await arrancar(tester, partida: g.encode());
+    expect(c.historiasNuevas, 1);
+    final aviso = tester.widget<Badge>(
+      find.byKey(const ValueKey('historias-novedad')),
+    );
+    expect(aviso.isLabelVisible, isTrue);
+    await tester.tap(find.text(Textos.tabHistorias));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('libro-novedad')), findsOneWidget);
+    await tocarYEsperar(tester, 'libro-torta_rocanon');
+    // Abre en la parte nueva, de a una línea.
+    final nueva = torta.historias[1];
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text(Textos.tocaParaSeguir), findsOneWidget);
+    for (var i = 1; i < nueva.lineas.length; i++) {
+      await tester.tap(find.byKey(const ValueKey('cuento-tocar')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(Textos.tocaParaSeguir), findsNothing);
+    expect(c.partida.historiasLeidas, contains(nueva.id));
+    expect(c.historiasNuevas, 0);
+    // Hacia atrás, corriendo la hoja desde la esquina izquierda.
+    final libro = tester.getRect(find.byKey(const ValueKey('cuento-tocar')));
+    await tester.dragFrom(
+      libro.bottomLeft + const Offset(10, -10),
+      Offset(libro.width * 0.9, -20),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget);
+    // Y hacia adelante, desde la esquina derecha.
+    await tester.dragFrom(
+      libro.bottomRight - const Offset(10, 10),
+      Offset(-libro.width * 0.9, -20),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2'), findsOneWidget);
+  });
+
+  testWidgets('tutorial: permisos y un focus de prueba de 1 minuto', (
+    tester,
+  ) async {
+    final (c, _, _, reloj) = await arrancar(tester, partida: sinJugar);
+    expect(find.byKey(const ValueKey('tutorial')), findsOneWidget);
+    expect(find.text(Textos.tutorialPaso1Listo), findsOneWidget);
+    expect(find.text(Textos.cuantoTiempo), findsNothing);
+    await empezar(tester);
+    expect(find.text('01:00'), findsOneWidget);
+    expect(c.sesion!.config.focoMs, min);
+    await pasan(tester, reloj, min + 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(Textos.completadaTitulo), findsOneWidget);
+    expect(c.partida.inventario.cantidad('huevos'), greaterThan(0));
+    await tocarYEsperar(tester, 'genial');
+    // Después, la pantalla de siempre, con el tiempo elegido.
+    expect(find.byKey(const ValueKey('tutorial')), findsNothing);
+    expect(find.text(Textos.cuantoTiempo), findsOneWidget);
   });
 
   testWidgets('abierta desde un aviso: sin portada', (tester) async {
@@ -293,7 +383,10 @@ void main() {
     c.cambiarBloqueo(c.partida.bloqueo.conModo(ModoLista.todasMenosPermitidas));
     await tester.pump();
     expect(c.partida.bloqueo.permitidas, {'com.google.android.keep'});
-    await tocarYEsperar(tester, 'elegir-apps');
+    // Las apps se eligen desde el Perfil.
+    await tester.tap(find.text(Textos.tabPerfil));
+    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'perfil-apps');
     expect(find.text(Textos.appsPermitidas), findsOneWidget);
     expect(find.text(Textos.appsSiNecesitas), findsOneWidget);
     expect(find.text(Textos.appsDescansan), findsOneWidget);
@@ -329,15 +422,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Textos.completadaTitulo), findsOneWidget);
     final huevos = c.partida.inventario.cantidad('huevos');
-    expect(huevos, inInclusiveRange(5 * 540, 5 * 1440));
+    expect(huevos, inInclusiveRange(5 * 900, 5 * 1980));
     expect(find.textContaining('${miles(huevos)} huevos'), findsOneWidget);
     await tocarYEsperar(tester, 'genial');
 
     final g = guardada(almacen);
     expect(g.sesionActual, isNull);
     expect(g.inventario.cantidad('huevos'), huevos);
-    expect(g.historial.single.estado(reloj.t), EstadoSesion.completada);
-    expect(g.historial.single.config.modo, ModoFocus.profundo);
+    expect(g.historial.last.estado(reloj.t), EstadoSesion.completada);
+    expect(g.historial.last.config.modo, ModoFocus.profundo);
     // Al terminar, el plan de Android queda vacío.
     expect(jsonDecode(plataforma.ultimoPlan!)['avisos'], isEmpty);
   });
@@ -382,7 +475,7 @@ void main() {
     await tocarYEsperar(tester, 'seguro-terminar');
     expect(find.text(Textos.suspendidaTexto), findsOneWidget);
     expect(c.partida.inventario.total, 0);
-    expect(c.partida.historial.single.focoHecho(reloj.t), 12 * min);
+    expect(c.partida.historial.last.focoHecho(reloj.t), 12 * min);
   });
 
   testWidgets('sin permisos: el botón lleva a la guía', (tester) async {
@@ -408,7 +501,6 @@ void main() {
     final plan = jsonDecode(plataforma.ultimoPlan!);
     expect(plan['bloqueos'], hasLength(1));
     expect(plan['bloqueadas'], ['com.ejemplo.juego']);
-    expect(find.text(Textos.appsDescansando(1)), findsOneWidget);
 
     await abrirJuego(tester, plataforma);
     // A pantalla completa, con Magalí triste. La sesión sigue, y las apps
@@ -436,8 +528,9 @@ void main() {
   ) async {
     final (_, _, plataforma, _) = await arrancar(tester, partida: conGenero);
     await empezar(tester);
-    await tester.tap(find.byType(ActionChip));
+    await tester.tap(find.text(Textos.tabPerfil));
     await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'perfil-apps');
     expect(find.text(Textos.appsTitulo), findsOneWidget);
     await abrirJuego(tester, plataforma);
     expect(find.byKey(const ValueKey('magali-triste')), findsOneWidget);

@@ -29,6 +29,9 @@ const porcentajePausaMaxima = 10;
 /// "cancelada" (no "interrumpida").
 const minutosParaContar = 1;
 
+/// El focus de prueba del tutorial, la primera vez.
+const minutosTutorial = 1;
+
 /// Una forma de descansar durante la sesión.
 class OpcionDescanso {
   const OpcionDescanso(this.id, {this.cadaMinutos, this.minutos = 0});

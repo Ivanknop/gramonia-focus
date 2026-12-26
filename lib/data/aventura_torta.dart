@@ -3,28 +3,30 @@
 /// (TextosTorta).
 ///
 /// Cantidades del cuento. Cada bloque de 5 minutos de concentración da al azar
-/// entre el 3 y el 8 % de lo que pide la misión (decidido por Iván,
-/// 2026-11-30), siempre en números enteros.
+/// entre el 5 y el 11 % de lo que pide la misión (decidido por Iván,
+/// 2026-12-26: un tercio menos de tiempo que con el 3 al 8 %), siempre en
+/// números enteros.
 ///
 /// | Misión      | Hacen falta              | Por cada 5 min |
 /// | ----------- | ------------------------ | -------------- |
-/// | Huevos      | 18.000 (más de 18.000)   | 540 a 1.440    |
-/// | Harina      | 2.000 kilos de semillas  | 60 a 160       |
-/// | Néctar      | 900 litros               | 27 a 72        |
-/// | Caracolas   | 100 *                    | 3 a 8          |
-/// | Flores      | 200 *                    | 6 a 16         |
-/// | Leche       | 1.000 litros (casi)      | 30 a 80        |
-/// | Chocolate   | 50 barras *              | 2 a 4          |
-/// | Rellenos    | 130 sabores (más de 127) | 4 a 10         |
-/// | Pisos       | 49                       | 2 a 3          |
-/// | Velas       | 4.721 (objetivo final)   | 142 a 377      |
+/// | Huevos      | 18.000 (más de 18.000)   | 900 a 1.980    |
+/// | Harina      | 2.000 kilos de semillas  | 100 a 220      |
+/// | Néctar      | 900 litros               | 45 a 99        |
+/// | Caracolas   | 100 *                    | 5 a 11         |
+/// | Flores      | 200 *                    | 10 a 22        |
+/// | Leche       | 1.000 litros (casi)      | 50 a 110       |
+/// | Chocolate   | 50 barras *              | 3 a 5          |
+/// | Rellenos    | 130 sabores (más de 127) | 7 a 14         |
+/// | Pisos       | 49                       | 3 a 5          |
+/// | Velas       | 4.721 (objetivo final)   | 237 a 519      |
 ///
-/// Cada misión lleva unos 20 bloques. Ver `MotorAventuras.minutosEstimados`.
+/// Cada misión lleva unos 13 bloques (unos 650 minutos en total). Ver
+/// `MotorAventuras.minutosEstimados`.
 /// * El cuento no dice cuántas: cantidad elegida para el juego (confirmada por Iván, 2026-11-29).
 ///
-/// Al completar las velas se abre el festejo: cuatro historias seguidas
-/// (Anita, el deseo, la fiesta y el regreso al Árbol) y el premio final, la
-/// torta del Rocanón.
+/// Al completar las velas se abre el festejo: el capítulo final (las velas,
+/// el deseo, la fiesta y el regreso al Árbol) y el premio final, la torta del
+/// Rocanón.
 library;
 
 import '../logica/aventura.dart';
@@ -33,8 +35,8 @@ import 'textos.dart';
 /// Un bloque cada 5 minutos de foco: una sesión de 25 minutos son 5 bloques.
 const reglaTorta = ReglaRecompensa(
   minutosPorBloque: 5,
-  porcentajeMinimo: 3,
-  porcentajeMaximo: 8,
+  porcentajeMinimo: 5,
+  porcentajeMaximo: 11,
 );
 
 Objeto _objeto(String id, (String, String, String) t, {String? dibujo}) =>
@@ -80,7 +82,8 @@ Historia _historia(
   imagen: imagen,
 );
 
-/// Misiones de ingredientes: se pueden hacer en cualquier orden.
+/// Misiones de ingredientes, en el orden del cuento: cada una se abre al
+/// completar la anterior (decidido por Iván, 2026-12-26).
 const _ingredientes = [
   'torta_huevos',
   'torta_harina',
@@ -203,6 +206,7 @@ final aventuraTorta = Aventura(
       objeto: 'semillas',
       necesarios: 2000,
       personajes: ['caperucitas', 'magali'],
+      requiere: ['torta_huevos'],
     ),
     _mision(
       'torta_nectar',
@@ -210,6 +214,7 @@ final aventuraTorta = Aventura(
       objeto: 'nectar',
       necesarios: 900,
       personajes: ['hadas', 'hada_madrina'],
+      requiere: ['torta_harina'],
     ),
     _mision(
       'torta_caracolas',
@@ -217,6 +222,7 @@ final aventuraTorta = Aventura(
       objeto: 'caracolas',
       necesarios: 100,
       personajes: ['sirenhadas'],
+      requiere: ['torta_nectar'],
     ),
     _mision(
       'torta_flores',
@@ -224,6 +230,7 @@ final aventuraTorta = Aventura(
       objeto: 'flores',
       necesarios: 200,
       personajes: ['hormiguitas'],
+      requiere: ['torta_caracolas'],
     ),
     _mision(
       'torta_leche',
@@ -231,6 +238,7 @@ final aventuraTorta = Aventura(
       objeto: 'leche',
       necesarios: 1000,
       personajes: ['animales'],
+      requiere: ['torta_flores'],
     ),
     _mision(
       'torta_chocolate',
@@ -238,6 +246,7 @@ final aventuraTorta = Aventura(
       objeto: 'chocolate',
       necesarios: 50,
       personajes: ['lobo_desierto'],
+      requiere: ['torta_leche'],
     ),
     _mision(
       'torta_rellenos',
@@ -245,6 +254,7 @@ final aventuraTorta = Aventura(
       objeto: 'rellenos',
       necesarios: 130,
       personajes: ['lobos_rio_laguna'],
+      requiere: ['torta_chocolate'],
     ),
     _mision(
       'torta_pisos',
@@ -326,30 +336,17 @@ final aventuraTorta = Aventura(
       const AlCompletar('torta_pisos'),
       TextosTorta.hPisos,
     ),
-    // El festejo: se abre todo junto al completar las velas, en este orden.
+    // El capítulo final: se abre al completar las velas.
     _historia(
       'torta_h_velas',
-      TextosTorta.hVelasTitulo,
+      TextosTorta.capituloFinalTitulo,
       const AlCompletar('torta_velas'),
-      TextosTorta.hVelas,
-    ),
-    _historia(
-      'torta_final',
-      TextosTorta.hFinalTitulo,
-      const AlCompletar('torta_velas'),
-      TextosTorta.hFinal,
-    ),
-    _historia(
-      'torta_fiesta',
-      TextosTorta.hFiestaTitulo,
-      const AlCompletar('torta_velas'),
-      TextosTorta.hFiesta,
-    ),
-    _historia(
-      'torta_regreso',
-      TextosTorta.hRegresoTitulo,
-      const AlCompletar('torta_velas'),
-      TextosTorta.hRegreso,
+      [
+        ...TextosTorta.hVelas,
+        ...TextosTorta.hFinal,
+        ...TextosTorta.hFiesta,
+        ...TextosTorta.hRegreso,
+      ],
     ),
   ],
 );

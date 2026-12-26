@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/textos.dart';
 import '../servicios/plataforma.dart';
 import 'controlador.dart';
+import 'tema.dart';
 
 /// Guía paso a paso para dar los permisos de Focus. Cada paso dice
 /// para qué sirve el permiso, si ya está y cómo darlo. Al volver de los
@@ -32,6 +33,7 @@ class PermisosPantalla extends StatelessWidget {
                 para: Textos.permisoUsoPara,
                 pasos: Textos.permisoUsoPasos,
                 listo: p.uso,
+                necesario: true,
                 restringido: p.puedeEstarRestringido,
               ),
               _Paso(
@@ -41,6 +43,7 @@ class PermisosPantalla extends StatelessWidget {
                 para: Textos.permisoEncimaPara,
                 pasos: Textos.permisoEncimaPasos,
                 listo: p.encima,
+                necesario: true,
                 restringido: p.puedeEstarRestringido,
               ),
               _Paso(
@@ -85,6 +88,7 @@ class _Paso extends StatelessWidget {
     required this.para,
     required this.pasos,
     required this.listo,
+    this.necesario = false,
     this.restringido = false,
   });
 
@@ -94,6 +98,9 @@ class _Paso extends StatelessWidget {
   final String para;
   final List<String> pasos;
   final bool listo;
+
+  /// Sin este permiso, las apps no pueden descansar. Los demás ayudan.
+  final bool necesario;
 
   /// Si Android puede tenerlo restringido: se explica cómo destrabarlo.
   final bool restringido;
@@ -113,13 +120,30 @@ class _Paso extends StatelessWidget {
               textAlign: TextAlign.center,
               style: tema.textTheme.titleMedium,
             ),
-            Center(
-              child: Chip(
-                avatar: Icon(
-                  listo ? Icons.check_circle : Icons.radio_button_unchecked,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                Chip(
+                  label: Text(
+                    necesario
+                        ? Textos.permisoNecesario
+                        : Textos.permisoRecomendado,
+                  ),
+                  backgroundColor: necesario ? Pastel.durazno : Pastel.celeste,
+                  side: BorderSide.none,
                 ),
-                label: Text(listo ? Textos.permisoListo : Textos.permisoFalta),
-              ),
+                Chip(
+                  avatar: Icon(
+                    listo ? Icons.check_circle : Icons.radio_button_unchecked,
+                  ),
+                  label: Text(
+                    listo ? Textos.permisoListo : Textos.permisoFalta,
+                  ),
+                  backgroundColor: listo ? Pastel.menta : Pastel.papel,
+                  side: BorderSide.none,
+                ),
+              ],
             ),
             Text(para, textAlign: TextAlign.center),
             if (!listo) ...[
