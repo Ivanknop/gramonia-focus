@@ -5,4 +5,4 @@
 /// pubspec.yaml, cambiarla también acá.
 library;
 
-const appVersion = '0.3.0';
+const appVersion = '0.4.0';
