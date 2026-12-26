@@ -14,7 +14,7 @@ abstract interface class Musica {
 /// No pide el "foco de audio" de Android: así nunca corta la música de otra
 /// app (si ya suena otra, Gramonia no arranca la suya; ver Controlador).
 class MusicaApp implements Musica {
-  static const tema = 'assets/musica/path_through_the_ferns.ogg';
+  static const tema = 'assets/musica/fondo.ogg';
   static const volumen = 0.35;
 
   AudioPlayer? _player;

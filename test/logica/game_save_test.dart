@@ -100,14 +100,14 @@ void main() {
     final otra = leer(g.encode());
     expect(otra.sesionActual!.config.modo, ModoFocus.normal);
     expect(otra.encode(), g.encode());
-    // Y terminada antes, da lo hecho como cuando empezó (2 bloques).
+    // Y terminada antes, da lo hecho (2 bloques), con la regla de hoy.
     final t = t0 + 12 * min;
     final (fin, _) = otra
         .copyWith(sesionActual: otra.sesionActual!.terminar(t))
         .cerrarSesion(motorAventuras, t);
     expect(
       fin.inventario.cantidad('huevos') - 5,
-      inInclusiveRange(2 * 540, 2 * 1440),
+      inInclusiveRange(2 * 900, 2 * 1980),
     );
   });
 
@@ -161,7 +161,7 @@ void main() {
         id: 's2',
         creada: t0,
         aventuraId: 'torta_rocanon',
-        misionId: 'torta_leche',
+        misionId: 'torta_huevos',
         config: ConfigSesion.minutos(minutos: 25, porcentajePausa: 10),
       ).iniciar(t0);
       final g = const GameSave(
@@ -171,19 +171,19 @@ void main() {
       // En curso: nada.
       expect(g.cerrarSesion(motorAventuras, t0 + 10 * min).$2, isEmpty);
       final (cerrada, nuevas) = g.cerrarSesion(motorAventuras, t0 + 30 * min);
-      // 25 min = 5 bloques de 30 a 80 litros.
-      final litros = nuevas.single.cantidad;
-      expect(litros, inInclusiveRange(150, 400));
+      // 25 min = 5 bloques de 900 a 1.980 huevos.
+      final huevos = nuevas.single.cantidad;
+      expect(huevos, inInclusiveRange(4500, 9900));
       expect(cerrada.sesionActual, isNull);
       expect(cerrada.historial.single.id, 's2');
-      expect(cerrada.inventario.cantidad('leche'), litros);
+      expect(cerrada.inventario.cantidad('huevos'), huevos);
       // Si se reabre la app con la misma sesión (por ejemplo, no se llegó a
       // borrar), no se duplica.
       final otraVez = cerrada
           .copyWith(sesionActual: s)
           .cerrarSesion(motorAventuras, t0 + 31 * min)
           .$1;
-      expect(otraVez.inventario.cantidad('leche'), litros);
+      expect(otraVez.inventario.cantidad('huevos'), huevos);
       expect(otraVez.historial, hasLength(1));
     },
   );

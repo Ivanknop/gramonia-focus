@@ -345,9 +345,6 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
     misionId: partida.misionElegida,
   );
 
-  Future<void> elegirMision(Aventura a, Mision m) =>
-      _cambiar(partida.copyWith(aventuraElegida: a.id, misionElegida: m.id));
-
   Future<void> elegirMinutos(int minutos) => _cambiar(
     partida.copyWith(
       focus: partida.focus.copyWith(
@@ -391,6 +388,12 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> cambiarBloqueo(PreferenciasBloqueo b) =>
       _cambiar(partida.copyWith(bloqueo: b));
 
+  /// Partes del cuento abiertas que todavía no se leyeron.
+  int get historiasNuevas => motor
+      .historiasAbiertas(partida.inventario)
+      .where((ah) => !partida.historiasLeidas.contains(ah.$2.id))
+      .length;
+
   Future<void> marcarLeida(String historiaId) => marcarLeidas([historiaId]);
 
   Future<void> marcarLeidas(Iterable<String> ids) => _cambiar(
@@ -402,12 +405,22 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   bool get faltanApps => !partida.bloqueo.tieneAlgo;
   bool get puedeEmpezar => sesion == null && !faltaPermiso && !faltanApps;
 
+  /// La primera vez, antes de cualquier sesión: el tutorial, con un focus de
+  /// prueba de [minutosTutorial] minuto.
+  bool get tutorialPendiente =>
+      partida.historial.isEmpty && partida.inventario.registro.isEmpty;
+
   // ── Sesión ─────────────────────────────────────────────────────────────
 
+  /// Empieza una sesión. En el tutorial dura [minutosTutorial] y no tiene
+  /// descansos.
   Future<void> empezar() async {
     if (!puedeEmpezar) return;
     final t = ahora;
-    final f = partida.focus;
+    final tutorial = tutorialPendiente;
+    final f = tutorial
+        ? const PreferenciasFocus(minutos: minutosTutorial)
+        : partida.focus;
     final d = opcionDescanso(f.descansoId);
     final p = proxima;
     final s = Sesion(
@@ -429,6 +442,13 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> pausar() => _accion((s, t) => s.pausar(t));
   Future<void> reanudar() => _accion((s, t) => s.reanudar(t));
   Future<void> descansar() => _accion((s, t) => s.descansarAhora(t));
+
+  /// Solo en la app de prueba: suma 30 minutos a la sesión.
+  Future<void> adelantar30() async {
+    if (!debug) return;
+    await _accion((s, t) => s.adelantar(30 * 60 * 1000, t));
+    await _revisar();
+  }
 
   Future<void> terminar() async {
     await _accion((s, t) => s.terminar(t));

@@ -5,6 +5,7 @@ import '../logica/aventura.dart';
 import '../logica/motor_aventuras.dart';
 import 'controlador.dart';
 import 'festejo_pantalla.dart';
+import 'tema.dart';
 import 'widgets.dart';
 
 String textoEstado(EstadoAventura e) => switch (e) {
@@ -94,7 +95,7 @@ class AventuraPantalla extends StatelessWidget {
         builder: (context, _) {
           final inv = c.partida.inventario;
           final estado = c.motor.estado(a, inv);
-          final elegida = c.proxima?.$2.id;
+          final ahora = c.motor.jugable(a, inv) ? c.proxima?.$2.id : null;
           final misiones = [
             ...a.misiones.where((m) => !m.esFinal),
             ...a.misiones.where((m) => m.esFinal),
@@ -135,37 +136,8 @@ class AventuraPantalla extends StatelessWidget {
                   c: c,
                   a: a,
                   m: m,
-                  elegida: elegida == m.id,
-                  jugable: c.motor.jugable(a, inv),
+                  ahora: ahora == m.id,
                 ),
-              const SizedBox(height: 16),
-              Text(
-                Textos.personajesTitulo,
-                textAlign: TextAlign.center,
-                style: tema.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final p in a.personajes)
-                    SizedBox(
-                      width: 90,
-                      child: Column(
-                        children: [
-                          Dibujo(p.imagen, size: 64, icono: Icons.face),
-                          Text(
-                            p.nombre,
-                            textAlign: TextAlign.center,
-                            style: tema.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
             ],
           );
         },
@@ -179,15 +151,15 @@ class _Mision extends StatelessWidget {
     required this.c,
     required this.a,
     required this.m,
-    required this.elegida,
-    required this.jugable,
+    required this.ahora,
   });
 
   final Controlador c;
   final Aventura a;
   final Mision m;
-  final bool elegida;
-  final bool jugable;
+
+  /// Es la que se junta en la próxima sesión.
+  final bool ahora;
 
   @override
   Widget build(BuildContext context) {
@@ -195,10 +167,13 @@ class _Mision extends StatelessWidget {
     final inv = c.partida.inventario;
     final hecho = c.motor.juntado(m, inv);
     final completa = c.motor.completa(m, inv);
-    final abierta = c.motor.misionDisponible(a, m, inv);
     final o = a.objeto(m.objetoId);
     return Card(
-      color: completa ? tema.colorScheme.primaryContainer : null,
+      color: completa
+          ? Pastel.menta
+          : ahora
+          ? Pastel.durazno
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -238,23 +213,12 @@ class _Mision extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: tema.textTheme.bodySmall,
               ),
-            if (!abierta)
-              Text(
-                Textos.misionBloqueada,
-                textAlign: TextAlign.center,
-                style: tema.textTheme.bodySmall,
-              ),
-            if (jugable && abierta && !completa)
-              Center(
-                child: elegida
-                    ? const Chip(
-                        avatar: Icon(Icons.check),
-                        label: Text(Textos.elegida),
-                      )
-                    : TextButton(
-                        onPressed: () => c.elegirMision(a, m),
-                        child: const Text(Textos.juntarEsta),
-                      ),
+            if (ahora)
+              const Center(
+                child: Chip(
+                  avatar: Icon(Icons.auto_awesome),
+                  label: Text(Textos.misionAhora),
+                ),
               ),
           ],
         ),

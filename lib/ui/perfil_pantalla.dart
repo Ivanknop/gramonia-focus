@@ -1,6 +1,7 @@
 import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/focus_datos.dart';
 import '../data/textos.dart';
 import '../data/version.dart';
 import '../logica/estadisticas.dart';
@@ -102,17 +103,8 @@ class PerfilPantalla extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () => abrirPermisos(context, c),
-                icon: const Icon(Icons.security),
-                label: const Text(Textos.permisosBoton),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => abrirApps(context, c),
-                icon: const Icon(Icons.apps),
-                label: const Text(Textos.appsBoton),
-              ),
+              const SizedBox(height: 16),
+              _AjustesFocus(c: c),
               const SizedBox(height: 16),
               Text(
                 Textos.historialTitulo,
@@ -192,4 +184,63 @@ class _NombreState extends State<_Nombre> {
     etiqueta: Textos.nombrePerfil,
     onChanged: widget.c.cambiarNombre,
   );
+}
+
+/// Lo que se configura una vez y no hace falta ver antes de cada focus:
+/// qué apps descansan, los descansos y los permisos.
+class _AjustesFocus extends StatelessWidget {
+  const _AjustesFocus({required this.c});
+
+  final Controlador c;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final f = c.partida.focus;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            Textos.ajustesFocusTitulo,
+            textAlign: TextAlign.center,
+            style: tema.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('perfil-apps'),
+            onPressed: () => abrirApps(context, c),
+            icon: const Icon(Icons.apps),
+            label: const Text(Textos.appsBoton),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('perfil-permisos'),
+            onPressed: () => abrirPermisos(context, c),
+            icon: const Icon(Icons.security),
+            label: const Text(Textos.permisosBoton),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            Textos.descansosTitulo,
+            textAlign: TextAlign.center,
+            style: tema.textTheme.titleSmall,
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final o in opcionesDescanso)
+                ChoiceChip(
+                  key: ValueKey('descanso-${o.id}'),
+                  label: Text(Textos.descanso(o.id)),
+                  selected: f.descansoId == o.id,
+                  onSelected: (_) => c.elegirDescanso(o.id),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -2,6 +2,7 @@ import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logica/game_save.dart';
+import 'tema.dart';
 
 const dibujoMagali = 'canon/assets/personajes/magali.webp';
 const dibujoMagaliTriste = 'canon/assets/personajes/magali_triste.webp';
@@ -54,24 +55,25 @@ class CampoNombre extends StatelessWidget {
   );
 }
 
-/// Panel semitransparente con bordes redondeados (como en gramonia-steps).
+/// Panel de color pastel con bordes redondeados. Sin [color], papel.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.color,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     // Material (no DecoratedBox): así los ListTile de adentro muestran
     // su efecto al tocarlos.
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest
-          .withValues(alpha: 0.85),
+      color: (color ?? Pastel.papel).withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(20),
       child: Padding(padding: padding, child: child),
     );
@@ -148,15 +150,21 @@ class TituloBarra extends StatelessWidget {
 
 /// Barra de progreso con bordes redondeados.
 class Progreso extends StatelessWidget {
-  const Progreso(this.valor, {super.key, this.alto = 10});
+  const Progreso(this.valor, {super.key, this.alto = 10, this.color});
 
   final double valor;
   final double alto;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(alto),
-    child: LinearProgressIndicator(value: valor.clamp(0, 1), minHeight: alto),
+    child: LinearProgressIndicator(
+      value: valor.clamp(0, 1),
+      minHeight: alto,
+      color: color,
+      backgroundColor: color?.withValues(alpha: 0.25),
+    ),
   );
 }
 

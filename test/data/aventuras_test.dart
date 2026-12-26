@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gramonia_focus/data/aventuras.dart';
 import 'package:gramonia_focus/data/focus_datos.dart';
+import 'package:gramonia_focus/data/textos.dart';
 import 'package:gramonia_focus/logica/aventura.dart';
+import 'package:gramonia_focus/logica/inventario.dart';
 
 void main() {
   test('ids únicos entre todas las aventuras', () {
@@ -101,27 +103,51 @@ void main() {
     );
   });
 
+  test('la torta: las misiones van en orden, de a una', () {
+    final torta = motorAventuras.aventura('torta_rocanon')!;
+    var inv = const Inventario();
+    final orden = <String>[];
+    for (
+      var libres = motorAventuras.elegibles(torta, inv);
+      libres.isNotEmpty;
+      libres = motorAventuras.elegibles(torta, inv)
+    ) {
+      expect(libres, hasLength(1));
+      final m = libres.single;
+      orden.add(m.id);
+      inv = Inventario([
+        ...inv.registro,
+        Otorgamiento(
+          sesionId: m.id,
+          aventuraId: torta.id,
+          misionId: m.id,
+          objetoId: m.objetoId,
+          cantidad: m.necesarios,
+          fecha: 0,
+        ),
+      ]);
+    }
+    expect(orden, [for (final m in torta.misiones) m.id]);
+  });
+
   test('la torta: el festejo completo, en orden', () {
     final torta = motorAventuras.aventura('torta_rocanon')!;
     expect(torta.misionFinal!.id, 'torta_velas');
     expect(torta.mision('torta_velas')!.requiere, ['torta_pisos']);
-    expect(torta.festejo.map((h) => h.id), [
-      'torta_h_velas',
-      'torta_final',
-      'torta_fiesta',
-      'torta_regreso',
-    ]);
+    // Un solo capítulo final.
+    expect(torta.festejo.map((h) => h.id), ['torta_h_velas']);
+    expect(torta.festejo.single.titulo, TextosTorta.capituloFinalTitulo);
     expect(torta.premio, isNotNull);
     // Tiempo total de concentración de la aventura completa.
-    expect(motorAventuras.minutosEstimados(torta), inInclusiveRange(900, 1000));
+    expect(motorAventuras.minutosEstimados(torta), inInclusiveRange(600, 680));
     expect(torta.premio!.id, 'torta_gigante');
-    // Cada bloque de 5 minutos da entre el 3 y el 8 % de cada misión.
+    // Cada bloque de 5 minutos da entre el 5 y el 11 % de cada misión.
     expect(torta.recompensa.minutosPorBloque, 5);
     for (final m in torta.misiones) {
       final (minimo, maximo) = torta.recompensa.rango(m.necesarios);
       expect(minimo, lessThan(maximo), reason: m.id);
       for (final n in [minimo, maximo]) {
-        expect(n / m.necesarios, inInclusiveRange(0.03, 0.08), reason: m.id);
+        expect(n / m.necesarios, inInclusiveRange(0.05, 0.11), reason: m.id);
       }
     }
   });

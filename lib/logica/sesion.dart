@@ -337,6 +337,17 @@ class Sesion {
     );
   }
 
+  /// Solo para la app de prueba: corre todo el plan [ms] hacia atrás, como
+  /// si la sesión hubiera empezado antes. Si pasa el fin, queda completada.
+  Sesion adelantar(int ms, int ahora) {
+    if (!estado(ahora).enCurso || ms <= 0) return this;
+    return _copia(
+      tramos: [
+        for (final t in tramos) Tramo(t.tipo, t.desde - ms, t.hasta - ms),
+      ],
+    );
+  }
+
   /// Si terminar ahora pierde lo juntado en esta sesión. Siempre, salvo en
   /// una sesión normal que quedó en curso de una versión vieja.
   bool get terminarPierdePremio => config.modo == ModoFocus.profundo;

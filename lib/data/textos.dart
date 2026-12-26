@@ -62,45 +62,49 @@ abstract final class Textos {
   static const masMinutos = 'Más minutos';
   static const queJuntamos = '¿Qué juntamos?';
   static const nadaParaJuntar = 'Ya juntaste todo. ¡Gracias por tanta ayuda!';
-  static const cambiarMision = 'Cambiar';
-  static const appsPanelTitulo = 'Las apps que descansan';
-  static const focusAyuda =
-      'Cuenta el tiempo y hace descansar las apps que elijas. '
-      'Los premios se juntan al llegar al final.';
   static const descansosTitulo = 'Descansos';
   static const pausaAyuda = 'Podés pausar hasta';
-  static const elegirApps = 'Elegir apps';
-  static String appsElegidas(int n) => switch (n) {
-    0 => 'Todavía no elegiste apps',
-    1 => '1 app va a descansar',
-    _ => '$n apps van a descansar',
-  };
-  static const todasMenosPermitidas = 'Descansan todas, menos las permitidas';
   static const faltanPermisos = 'Para concentrarte faltan permisos.';
   static const verComo = 'Ver cómo';
   static const empezar = '¡A concentrarse!';
+
+  // ── Tutorial: el primer focus ──────────────────────────────────────────
+  static const tutorialTitulo = 'Tu primer focus';
+  static const tutorialTexto =
+      'Hola, soy Magalí. ¡Probemos {juntos|juntas|en equipo} un focus cortito, de 1 minuto!\n'
+      'Mientras te concentrás, las apps que distraen se van a dormir un rato. '
+      'Y cada minuto me ayuda a juntar cosas para la aventura.';
+  static const tutorialPaso1 = 'Dale permiso a Gramonia';
+  static const tutorialPaso1Listo = 'Los permisos están listos.';
+  static const tutorialPaso1Falta =
+      'Hacen falta dos permisos para que las apps descansen. '
+      'Mejor con una persona grande.';
+  static const tutorialVerPermisos = 'Ver la guía de permisos';
+  static const tutorialPaso2 = 'Elegí qué apps descansan';
+  static const tutorialPaso2Listo =
+      'Ya están elegidas. Las podés cambiar desde tu Perfil.';
+  static const tutorialElegirApps = 'Elegir apps';
+  static const tutorialPaso3 = 'Probá 1 minuto';
+  static const tutorialPaso3Texto =
+      'Dejá el celular y respirá despacio. ¡En un ratito termina!';
+  static const tutorialEmpezar = 'Probar 1 minuto';
 
   // ── Focus: sesión en curso ─────────────────────────────────────────────
   static const estadoActiva = 'Concentración activa';
   static const estadoPausa = 'En pausa';
   static const estadoDescanso = 'Descanso';
   static const estadoTerminada = 'Sesión terminada';
-  static const totalElegido = 'Elegiste';
-  static const transcurrido = 'Pasaron';
-  static const restante = 'Faltan';
   static String pausaQueda(String t) => 'Pausa disponible: $t';
   static const sinPausa = 'Ya usaste la pausa de esta sesión.';
   static String proximoDescanso(String t) => 'Próximo descanso en $t';
   static String vuelveEn(String t) => 'Volvemos en $t';
-  static String appsDescansando(int n) =>
-      n == 1 ? '1 app está descansando' : '$n apps están descansando';
-  static const todasDescansando = 'Las apps están descansando';
   static const pausar = 'Pausar';
+
+  /// Solo en la app de prueba (debug).
+  static const adelantar30 = '+30 minutos (prueba)';
   static const reanudar = 'Reanudar';
   static const volverYa = 'Volver ya';
   static const descansarAhora = 'Descansar ahora';
-  static const sinDescansos =
-      'Para descansar en el medio, elegí descansos antes de empezar.';
   static const terminar = 'Terminar sesión';
 
   /// Las dos preguntas antes de terminar.
@@ -203,6 +207,8 @@ abstract final class Textos {
   static const permisosIntro =
       'Para que las apps descansen de verdad, Gramonia necesita algunos permisos. '
       'Te explico para qué sirve cada uno. Mejor hacerlo con una persona grande.';
+  static const permisoNecesario = 'Necesario';
+  static const permisoRecomendado = 'Recomendado';
   static const permisoListo = 'Listo';
   static const permisoFalta = 'Falta';
   static const permisoAbrir = 'Abrir ajustes';
@@ -265,12 +271,9 @@ abstract final class Textos {
   static const estadoEnProgreso = 'En camino';
   static const estadoCompletada = '¡Completa!';
   static const misionesTitulo = 'Misiones';
-  static const personajesTitulo = 'Quiénes ayudan';
   static const cuentoDeOrigen = 'Inspirada en el cuento';
   static const objetivoFinal = 'Objetivo final';
-  static const juntarEsta = 'Juntar esto en la próxima sesión';
-  static const elegida = 'Elegida para la próxima sesión';
-  static const misionBloqueada = 'Se abre cuando juntes todo lo demás.';
+  static const misionAhora = 'Ahora juntamos esto';
   static String progresoMision(int hecho, int total) =>
       '${miles(hecho)} de ${miles(total)}';
   static String enElCuento(String ref) => 'En el cuento: $ref';
@@ -289,12 +292,15 @@ abstract final class Textos {
   static const historiasVacias =
       'Los cuentos se descubren jugando las aventuras.';
   static const historiaNuevaMarca = 'Nueva';
+  static const hayNovedad = 'Hay una parte nueva del cuento';
+  static const abrirLibro = 'Leer el cuento';
+  static const pasarPagina = 'Pasar la página';
+  static const volverPagina = 'Volver a la página anterior';
+  static const correLaHoja = 'Corré la hoja desde la esquina';
   static const tocaParaSeguir = 'Tocá para seguir';
   static const fin = 'FIN';
   static const continuara = 'Continuará...';
   static String parte(int n) => 'Parte $n';
-  static String parteCerrada(String mision) =>
-      'Se abre al completar "$mision".';
   static String partesAbiertas(int n, int total) =>
       n == 1 ? '1 parte abierta de $total' : '$n partes abiertas de $total';
 
@@ -314,6 +320,7 @@ abstract final class Textos {
   static const nombrePerfil = 'Tu nombre';
   static const permisosBoton = 'Permisos';
   static const appsBoton = 'Apps que descansan';
+  static const ajustesFocusTitulo = 'Ajustes del focus';
 
   /// Coautora de Gramonia Focus (decidido por Iván). El resto de los
   /// créditos es igual en todos los juegos y viene de gramonia_core.
@@ -677,7 +684,10 @@ abstract final class TextosTorta {
     ('magali', 'Pero todavía falta algo... ¡Las velas!'),
   ];
 
-  static const hVelasTitulo = 'Cuatro mil setecientas veintiuna velas';
+  /// El final del cuento: una sola parte, que se abre al completar las velas
+  /// (decidido por Iván, 2026-12-26). Junta las velas, el deseo, la fiesta y
+  /// el regreso.
+  static const capituloFinalTitulo = 'Capítulo final';
   static const hVelas = [
     (
       'narracion',
@@ -711,7 +721,6 @@ abstract final class TextosTorta {
     ),
   ];
 
-  static const hFinalTitulo = 'El deseo';
   static const hFinal = [
     (
       'narracion',
@@ -729,7 +738,6 @@ abstract final class TextosTorta {
     ),
   ];
 
-  static const hFiestaTitulo = 'La fiesta';
   static const hFiesta = [
     (
       'narracion',
@@ -750,7 +758,6 @@ abstract final class TextosTorta {
     ),
   ];
 
-  static const hRegresoTitulo = 'Más feliz que nunca';
   static const hRegreso = [
     (
       'narracion',

@@ -22,3 +22,6 @@ arte/
 # Copia de las claves que trajo Iván (no va a git).
 keys/
 __pycache__/
+
+# APKs armados con canon/tool/build_apk.sh
+/apk/
