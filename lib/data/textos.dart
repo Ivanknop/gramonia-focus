@@ -96,6 +96,9 @@ abstract final class Textos {
       n == 1 ? '1 app está descansando' : '$n apps están descansando';
   static const todasDescansando = 'Las apps están descansando';
   static const pausar = 'Pausar';
+
+  /// Solo en la app de prueba (debug).
+  static const adelantar30 = '+30 minutos (prueba)';
   static const reanudar = 'Reanudar';
   static const volverYa = 'Volver ya';
   static const descansarAhora = 'Descansar ahora';

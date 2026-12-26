@@ -430,6 +430,13 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> reanudar() => _accion((s, t) => s.reanudar(t));
   Future<void> descansar() => _accion((s, t) => s.descansarAhora(t));
 
+  /// Solo en la app de prueba: suma 30 minutos a la sesión.
+  Future<void> adelantar30() async {
+    if (!debug) return;
+    await _accion((s, t) => s.adelantar(30 * 60 * 1000, t));
+    await _revisar();
+  }
+
   Future<void> terminar() async {
     await _accion((s, t) => s.terminar(t));
     await _revisar();

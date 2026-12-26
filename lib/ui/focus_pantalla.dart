@@ -534,6 +534,15 @@ class _EnCurso extends StatelessWidget {
           icon: const Icon(Icons.stop),
           label: const Text(Textos.terminar),
         ),
+        if (c.debug) ...[
+          const SizedBox(height: 12),
+          TextButton.icon(
+            key: const ValueKey('adelantar-30'),
+            onPressed: c.adelantar30,
+            icon: const Icon(Icons.fast_forward),
+            label: const Text(Textos.adelantar30),
+          ),
+        ],
       ],
     );
   }

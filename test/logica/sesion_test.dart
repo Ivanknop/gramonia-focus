@@ -202,4 +202,15 @@ void main() {
     expect(leida.estado(t0 + 4 * min), EstadoSesion.pausada);
     expect(leida.config.descansoCadaMs, 25 * min);
   });
+
+  test('adelantar (prueba) suma foco y puede completar la sesión', () {
+    final s = nueva(minutos: 60).iniciar(t0);
+    final a = s.adelantar(30 * min, t0 + 5 * min);
+    expect(a.focoHecho(t0 + 5 * min), 35 * min);
+    expect(a.estado(t0 + 5 * min), EstadoSesion.activa);
+    final b = a.adelantar(30 * min, t0 + 5 * min);
+    expect(b.estado(t0 + 5 * min), EstadoSesion.completada);
+    expect(b.focoHecho(t0 + 5 * min), 60 * min);
+    expect(identical(b.adelantar(30 * min, t0 + 5 * min), b), isTrue);
+  });
 }
