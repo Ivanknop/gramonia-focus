@@ -297,6 +297,26 @@ abstract final class Textos {
   static const historiaNuevaMarca = 'Nueva';
   static const hayNovedad = 'Hay una parte nueva del cuento';
   static const abrirLibro = 'Leer el cuento';
+
+  // Capítulos previos y rehacer.
+  static const verCapitulosPrevios = 'Ver capítulos previos';
+  static const capitulosPreviosTitulo = 'Capítulos previos';
+  static const capitulosPreviosTexto =
+      'Los capítulos que ya completaste, con sus cuentos y todo lo que juntaste.';
+  static const rehacer = 'Rehacer este capítulo';
+  static const rehacerTitulo = '¿Lo hacemos otra vez?';
+  static const rehacerTexto =
+      'Vamos a juntar todo de nuevo, desde la primera misión. '
+      'Lo que ya juntaste se queda en tu Colección.';
+  static const rehacerEspera =
+      'Mientras tanto, el capítulo que sigue te espera.';
+  static const rehacerSi = '¡Sí, otra vez!';
+  static const rehacerNo = 'Ahora no';
+  static const rehaciendo = 'Otra vez este capítulo';
+  static const rehacerDespues =
+      'Lo vas a poder rehacer cuando termines el capítulo que estás jugando.';
+  static const rehacerSinSesion =
+      'Lo vas a poder rehacer cuando termine esta sesión.';
   static const pasarPagina = 'Pasar la página';
   static const volverPagina = 'Volver a la página anterior';
   static const correLaHoja = 'Corré la hoja desde la esquina';

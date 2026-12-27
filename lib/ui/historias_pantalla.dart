@@ -3,13 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/textos.dart';
 import '../logica/aventura.dart';
+import '../logica/motor_aventuras.dart';
+import 'coleccion_pantalla.dart';
 import 'controlador.dart';
 import 'hojas.dart';
 import 'tema.dart';
 import 'widgets.dart';
 
 /// Pestaña Historias: cada aventura es un libro de cuentos, con una página
-/// por parte. Las partes se abren al avanzar.
+/// por parte. Las partes se abren al avanzar. Se ve el libro del capítulo
+/// actual; los completos, en "Ver capítulos previos" (decidido por Iván,
+/// 2026-12-27).
 class HistoriasPantalla extends StatelessWidget {
   const HistoriasPantalla({super.key, required this.c});
 
@@ -20,10 +24,12 @@ class HistoriasPantalla extends StatelessWidget {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        final inv = c.partida.inventario;
         final abiertas = {
-          for (final (_, h) in c.motor.historiasAbiertas(inv)) h.id,
+          for (final (_, h) in c.motor.historiasAbiertas(c.enJuego)) h.id,
         };
+        final a = c.nivelActual;
+        final previos = c.capitulosPrevios;
+        final hayLibro = a.historias.any((h) => abiertas.contains(h.id));
         return FondoPastel(
           gradiente: Pastel.fondoCuentos,
           child: SafeArea(
@@ -32,17 +38,27 @@ class HistoriasPantalla extends StatelessWidget {
               children: [
                 const TituloPestana(Textos.historiasTitulo),
                 const SizedBox(height: 12),
-                if (abiertas.isEmpty)
+                if (hayLibro)
+                  TapaLibro(c: c, a: a, abiertas: abiertas)
+                else if (previos.isEmpty)
                   const Panel(
                     child: Text(
                       Textos.historiasVacias,
                       textAlign: TextAlign.center,
                     ),
                   ),
-                for (final a in c.motor.aventuras)
-                  // Una aventura que todavía no empezó no se muestra.
-                  if (a.historias.any((h) => abiertas.contains(h.id)))
-                    _Tapa(c: c, a: a, abiertas: abiertas),
+                if (previos.isNotEmpty)
+                  OutlinedButton.icon(
+                    key: const ValueKey('capitulos-previos'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Pastel.tinta,
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: () =>
+                        abrirPantalla(context, CapitulosPreviosPantalla(c: c)),
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    label: const Text(Textos.verCapitulosPrevios),
+                  ),
               ],
             ),
           ),
@@ -52,9 +68,95 @@ class HistoriasPantalla extends StatelessWidget {
   }
 }
 
-/// La tapa del libro de una aventura y su índice.
-class _Tapa extends StatelessWidget {
-  const _Tapa({required this.c, required this.a, required this.abiertas});
+/// Los capítulos completos: el libro de cada uno, sus objetos y el botón
+/// para rehacerlo.
+class CapitulosPreviosPantalla extends StatelessWidget {
+  const CapitulosPreviosPantalla({super.key, required this.c});
+
+  final Controlador c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const TituloBarra(Textos.capitulosPreviosTitulo)),
+      body: ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          final abiertas = {
+            for (final (_, h) in c.motor.historiasAbiertas(c.enJuego)) h.id,
+          };
+          return FondoPastel(
+            gradiente: Pastel.fondoCuentos,
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  const Text(
+                    Textos.capitulosPreviosTexto,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  for (final a in c.capitulosPrevios) ...[
+                    TapaLibro(c: c, a: a, abiertas: abiertas),
+                    Panel(
+                      child: ObjetosCapitulo(c: c, a: a),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Pregunta antes de rehacer el capítulo y, si se elige que sí, vuelve a la
+/// pantalla principal con el capítulo otra vez en juego.
+Future<void> preguntarRehacer(
+  BuildContext context,
+  Controlador c,
+  Aventura a,
+) async {
+  final si = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text(Textos.rehacerTitulo, textAlign: TextAlign.center),
+      content: const Text(
+        '${Textos.rehacerTexto} ${Textos.rehacerEspera}',
+        textAlign: TextAlign.center,
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        TextButton(
+          key: const ValueKey('rehacer-no'),
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text(Textos.rehacerNo),
+        ),
+        FilledButton(
+          key: const ValueKey('rehacer-si'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text(Textos.rehacerSi),
+        ),
+      ],
+    ),
+  );
+  if (si != true || !context.mounted) return;
+  await c.rehacer(a);
+  if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+}
+
+/// La tapa del libro de una aventura y su índice. Si está completa, se
+/// puede rehacer.
+class TapaLibro extends StatelessWidget {
+  const TapaLibro({
+    super.key,
+    required this.c,
+    required this.a,
+    required this.abiertas,
+  });
 
   final Controlador c;
   final Aventura a;
@@ -63,10 +165,12 @@ class _Tapa extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final leidas = c.partida.historiasLeidas;
     final nuevas = a.historias
-        .where((h) => abiertas.contains(h.id) && !leidas.contains(h.id))
+        .where((h) => abiertas.contains(h.id) && !c.leida(h.id))
         .length;
+    final completa =
+        c.motor.estado(a, c.partida.inventario) == EstadoAventura.completada;
+    final rehaciendo = c.partida.repeticion?.aventuraId == a.id;
     final imagen = c.motor.primerCuento(a.id)?.$2.imagen ?? a.imagen;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -120,8 +224,38 @@ class _Tapa extends StatelessWidget {
                 h: h,
                 numero: i + 1,
                 abierta: abiertas.contains(h.id),
-                nueva: abiertas.contains(h.id) && !leidas.contains(h.id),
+                nueva: abiertas.contains(h.id) && !c.leida(h.id),
               ),
+            if (rehaciendo)
+              const Center(
+                child: Chip(
+                  key: ValueKey('rehaciendo'),
+                  avatar: Icon(Icons.replay),
+                  label: Text(Textos.rehaciendo),
+                  backgroundColor: Pastel.menta,
+                  side: BorderSide.none,
+                ),
+              )
+            else if (completa) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: ValueKey('rehacer-${a.id}'),
+                style: OutlinedButton.styleFrom(foregroundColor: Pastel.tinta),
+                onPressed: c.puedeRehacer(a)
+                    ? () => preguntarRehacer(context, c, a)
+                    : null,
+                icon: const Icon(Icons.replay),
+                label: const Text(Textos.rehacer),
+              ),
+              if (!c.puedeRehacer(a))
+                Text(
+                  c.sesion != null
+                      ? Textos.rehacerSinSesion
+                      : Textos.rehacerDespues,
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.bodySmall,
+                ),
+            ],
           ],
         ),
       ),
@@ -209,19 +343,17 @@ class _LibroPantallaState extends State<LibroPantalla> {
 
   /// Las leídas al abrir el libro: esas se muestran enteras; las nuevas, de
   /// a una línea.
-  late final Set<String> _leidasAntes = {...widget.c.partida.historiasLeidas};
+  late final Set<String> _leidasAntes = {
+    for (final h in widget.a.historias)
+      if (widget.c.leida(h.id)) h.id,
+  };
 
   /// Cuántas líneas se ven de cada parte.
   final _vistas = <String, int>{};
 
   late final List<Historia> _abiertas = [
     for (final h in widget.a.historias)
-      if (widget.c.motor.historiaAbierta(
-        widget.a,
-        h,
-        widget.c.partida.inventario,
-      ))
-        h,
+      if (widget.c.motor.historiaAbierta(widget.a, h, widget.c.enJuego)) h,
   ];
 
   late var _pagina = () {
@@ -338,7 +470,11 @@ class _Papel extends StatelessWidget {
       ),
       border: Border.all(color: Pastel.arenaOscura, width: 1.5),
       boxShadow: const [
-        BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(2, 3)),
+        BoxShadow(
+          color: Color(0x33000000),
+          blurRadius: 8,
+          offset: Offset(2, 3),
+        ),
       ],
     ),
     child: child,

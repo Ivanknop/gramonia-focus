@@ -145,6 +145,18 @@ class MotorAventuras {
     return e == EstadoAventura.disponible || e == EstadoAventura.enProgreso;
   }
 
+  // ── Rehacer ────────────────────────────────────────────────────────────
+
+  /// Se puede rehacer: está completa y no hay otra aventura a medias
+  /// (decidido por Iván, 2026-12-27).
+  bool puedeRehacer(Aventura a, Inventario inv) =>
+      estado(a, inv) == EstadoAventura.completada &&
+      !aventuras.any((x) => estado(x, inv) == EstadoAventura.enProgreso);
+
+  /// La vuelta que sigue de la aventura.
+  Vuelta nuevaVuelta(Aventura a, Inventario inv) =>
+      Vuelta(a.id, inv.ultimaVuelta(a.id) + 1);
+
   // ── Recompensas ────────────────────────────────────────────────────────
 
   /// Lo que da una sesión terminada. Va a la misión elegida; si sobra, a las

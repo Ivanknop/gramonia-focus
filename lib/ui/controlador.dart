@@ -282,14 +282,18 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
     final s = antes.sesionActual!;
     final t = ahora;
     final estado = s.estado(t);
-    final historiasAntes = motor.historiasAbiertas(antes.inventario).length;
+    // Si se rehace una aventura, todo se compara dentro de esa vuelta.
+    final v = antes.repeticion;
+    final invAntes = antes.inventario.vista(v);
+    final historiasAntes = motor.historiasAbiertas(invAntes).length;
     final (despues, nuevas) = antes.cerrarSesion(motor, t);
+    final invDespues = despues.inventario.vista(v);
     final completas = <Mision>[];
     for (final o in nuevas) {
       final m = motor.aventura(o.aventuraId)?.mision(o.misionId);
       if (m != null &&
-          !motor.completa(m, antes.inventario) &&
-          motor.completa(m, despues.inventario) &&
+          !motor.completa(m, invAntes) &&
+          motor.completa(m, invDespues) &&
           !completas.contains(m)) {
         completas.add(m);
       }
@@ -301,12 +305,12 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
       misionesCompletas: completas,
       aventurasCompletas: [
         for (final a in motor.aventuras)
-          if (motor.estado(a, antes.inventario) != EstadoAventura.completada &&
-              motor.estado(a, despues.inventario) == EstadoAventura.completada)
+          if (motor.estado(a, invAntes) != EstadoAventura.completada &&
+              motor.estado(a, invDespues) == EstadoAventura.completada)
             a,
       ],
       historiasNuevas:
-          motor.historiasAbiertas(despues.inventario).length - historiasAntes,
+          motor.historiasAbiertas(invDespues).length - historiasAntes,
     );
     await _guardar(despues);
   }
@@ -340,7 +344,7 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Aventura y misión de la próxima sesión.
   (Aventura, Mision)? get proxima => motor.sugerida(
-    partida.inventario,
+    enJuego,
     aventuraId: partida.aventuraElegida,
     misionId: partida.misionElegida,
   );
@@ -388,17 +392,79 @@ class Controlador extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> cambiarBloqueo(PreferenciasBloqueo b) =>
       _cambiar(partida.copyWith(bloqueo: b));
 
+  /// El inventario como lo ve el juego (ver [GameSave.enJuego]).
+  Inventario get enJuego => partida.enJuego;
+
   /// Partes del cuento abiertas que todavía no se leyeron.
-  int get historiasNuevas => motor
-      .historiasAbiertas(partida.inventario)
-      .where((ah) => !partida.historiasLeidas.contains(ah.$2.id))
-      .length;
+  int get historiasNuevas =>
+      motor.historiasAbiertas(enJuego).where((ah) => !leida(ah.$2.id)).length;
+
+  /// Cómo se guarda que se leyó la historia: al rehacer una aventura, cada
+  /// vuelta se lee de nuevo ("torta_h_huevos#1").
+  String _claveLeida(String historiaId) {
+    final v = partida.repeticion;
+    final a = motor.aventura(v?.aventuraId);
+    if (v == null || a == null || !a.historias.any((h) => h.id == historiaId)) {
+      return historiaId;
+    }
+    return '$historiaId#${v.numero}';
+  }
+
+  bool leida(String historiaId) =>
+      partida.historiasLeidas.contains(_claveLeida(historiaId));
 
   Future<void> marcarLeida(String historiaId) => marcarLeidas([historiaId]);
 
   Future<void> marcarLeidas(Iterable<String> ids) => _cambiar(
-    partida.copyWith(historiasLeidas: {...partida.historiasLeidas, ...ids}),
+    partida.copyWith(
+      historiasLeidas: {...partida.historiasLeidas, ...ids.map(_claveLeida)},
+    ),
   );
+
+  // ── Capítulos ──────────────────────────────────────────────────────────
+
+  /// El capítulo que se juega ahora: el que se rehace, si no el que sigue.
+  /// Si ya están todos completos, el último.
+  Aventura get nivelActual {
+    if (motor.aventura(partida.repeticion?.aventuraId) case final a?) return a;
+    if (proxima case (final a, _)) return a;
+    final completas = [
+      for (final a in motor.aventuras)
+        if (motor.estado(a, partida.inventario) == EstadoAventura.completada) a,
+    ];
+    return completas.isEmpty ? motor.aventuras.first : completas.last;
+  }
+
+  /// Los capítulos completos que no son el actual: se guardan aparte, para
+  /// no llenar la pantalla.
+  List<Aventura> get capitulosPrevios {
+    final actual = nivelActual;
+    return [
+      for (final a in motor.aventuras)
+        if (a != actual &&
+            motor.estado(a, partida.inventario) == EstadoAventura.completada)
+          a,
+    ];
+  }
+
+  /// Se puede rehacer: sin sesión, sin otra vuelta y sin otro capítulo a
+  /// medias.
+  bool puedeRehacer(Aventura a) =>
+      sesion == null &&
+      partida.repeticion == null &&
+      motor.puedeRehacer(a, partida.inventario);
+
+  /// Empieza otra vuelta del capítulo: se junta todo de nuevo, en orden. Lo
+  /// que ya se juntó queda.
+  Future<void> rehacer(Aventura a) async {
+    if (!puedeRehacer(a)) return;
+    await _cambiar(
+      partida.copyWith(
+        repeticion: motor.nuevaVuelta(a, partida.inventario),
+        aventuraElegida: a.id,
+      ),
+    );
+  }
 
   /// Por qué todavía no se puede empezar.
   bool get faltaPermiso => !permisos.puedeBloquear;

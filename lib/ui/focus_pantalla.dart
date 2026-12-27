@@ -371,7 +371,7 @@ class _QueJuntamos extends StatelessWidget {
     }
     final (a, m) = p;
     final o = a.objeto(m.objetoId);
-    final inv = c.partida.inventario;
+    final inv = c.enJuego;
     return Panel(
       color: Pastel.papel,
       child: Row(

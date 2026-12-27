@@ -51,6 +51,7 @@ class GameSave {
     this.historiasLeidas = const {},
     this.primerCuentoVisto = false,
     this.musica = true,
+    this.repeticion,
   });
 
   /// Versión del formato guardado (no es la versión de la app).
@@ -60,7 +61,9 @@ class GameSave {
   /// - 2: un solo modo de focus, primer cuento, música y apps cambiadas a
   ///   mano.
   /// - 3: el nombre de quien juega (opcional).
-  static const int version = 3;
+  /// - 4: rehacer aventuras (la vuelta de cada recompensa y la que se está
+  ///   rehaciendo).
+  static const int version = 4;
 
   /// Letras que puede tener el nombre.
   static const int largoNombre = 20;
@@ -91,6 +94,13 @@ class GameSave {
   /// Si suena la música.
   final bool musica;
 
+  /// La aventura que se está rehaciendo. Null: ninguna.
+  final Vuelta? repeticion;
+
+  /// El inventario como lo ve el juego: si se rehace una aventura, de ella
+  /// solo cuenta lo de esta vuelta (ver [Inventario.vista]).
+  Inventario get enJuego => inventario.vista(repeticion);
+
   GameSave copyWith({
     Genero? genero,
     String? nombre,
@@ -105,6 +115,8 @@ class GameSave {
     Set<String>? historiasLeidas,
     bool? primerCuentoVisto,
     bool? musica,
+    Vuelta? repeticion,
+    bool sinRepeticion = false,
   }) => GameSave(
     genero: genero ?? this.genero,
     nombre: nombre ?? this.nombre,
@@ -118,6 +130,7 @@ class GameSave {
     historiasLeidas: historiasLeidas ?? this.historiasLeidas,
     primerCuentoVisto: primerCuentoVisto ?? this.primerCuentoVisto,
     musica: musica ?? this.musica,
+    repeticion: sinRepeticion ? null : (repeticion ?? this.repeticion),
   );
 
   /// Si la sesión actual terminó: suma sus recompensas al inventario y la
@@ -126,13 +139,23 @@ class GameSave {
   (GameSave, List<Otorgamiento>) cerrarSesion(MotorAventuras motor, int ahora) {
     final s = sesionActual;
     if (s == null || !s.estado(ahora).terminada) return (this, const []);
-    final nuevas = motor.recompensas(s, inventario, ahora);
+    final v = repeticion;
+    final nuevas = [
+      for (final o in motor.recompensas(s, enJuego, ahora))
+        v != null && o.aventuraId == v.aventuraId ? o.enVuelta(v.numero) : o,
+    ];
     final yaEsta = historial.any((h) => h.id == s.id);
+    final inv = inventario.sumar(nuevas);
+    // La vuelta termina cuando la aventura queda completa otra vez.
+    final a = motor.aventura(v?.aventuraId);
+    final termino =
+        a != null && motor.estado(a, inv.vista(v)) == EstadoAventura.completada;
     return (
       copyWith(
         sinSesion: true,
-        inventario: inventario.sumar(nuevas),
+        inventario: inv,
         historial: yaEsta ? historial : [...historial, s],
+        sinRepeticion: termino,
       ),
       nuevas,
     );
@@ -150,6 +173,7 @@ class GameSave {
     'historiasLeidas': historiasLeidas.toList()..sort(),
     'primerCuentoVisto': primerCuentoVisto,
     'musica': musica,
+    'repeticion': repeticion?.toJson(),
   });
 
   /// Lee la partida. Lo que falte o esté roto toma el valor inicial, sin
@@ -171,6 +195,8 @@ class GameSave {
     // - las permitidas que había se eligieron a mano (ver
     //   PreferenciasBloqueo.fromJson).
     // De la 2 a la 3: sin nombre, queda vacío (se puede poner en Perfil).
+    // De la 3 a la 4: ninguna aventura se está rehaciendo, y todas las
+    // recompensas son de la primera vuelta.
     return GameSave(
       genero: genero,
       nombre: _try(() => (j['jugador'] as Map)['nombre'] as String) ?? '',
@@ -178,6 +204,7 @@ class GameSave {
           _try(() => j['primerCuentoVisto'] as bool) ??
           (version < 2 && genero != null),
       musica: _try(() => j['musica'] as bool) ?? true,
+      repeticion: _try(() => Vuelta.fromJson(_map(j['repeticion']))),
       focus:
           _try(() => PreferenciasFocus.fromJson(_map(j['focus']))) ??
           focusInicial,

@@ -260,22 +260,23 @@ void main() {
   ) async {
     final torta = motorAventuras.aventura('torta_rocanon')!;
     final huevos = torta.mision('torta_huevos')!;
-    final g = GameSave.decode(
-      conGenero,
-      focusInicial: const PreferenciasFocus(minutos: 25),
-    ).copyWith(
-      historiasLeidas: {'torta_intro'},
-      inventario: Inventario([
-        Otorgamiento(
-          sesionId: 'previa',
-          aventuraId: torta.id,
-          misionId: huevos.id,
-          objetoId: huevos.objetoId,
-          cantidad: huevos.necesarios,
-          fecha: 1,
-        ),
-      ]),
-    );
+    final g =
+        GameSave.decode(
+          conGenero,
+          focusInicial: const PreferenciasFocus(minutos: 25),
+        ).copyWith(
+          historiasLeidas: {'torta_intro'},
+          inventario: Inventario([
+            Otorgamiento(
+              sesionId: 'previa',
+              aventuraId: torta.id,
+              misionId: huevos.id,
+              objetoId: huevos.objetoId,
+              cantidad: huevos.necesarios,
+              fecha: 1,
+            ),
+          ]),
+        );
     final (c, _, _, _) = await arrancar(tester, partida: g.encode());
     expect(c.historiasNuevas, 1);
     final aviso = tester.widget<Badge>(
@@ -796,5 +797,130 @@ void main() {
     for (final m in torta.misiones) {
       expect(g.inventario.cantidad(m.objetoId), m.necesarios);
     }
+  });
+
+  testWidgets('capítulos previos: la torta se guarda aparte y se rehace', (
+    tester,
+  ) async {
+    final torta = motorAventuras.aventura('torta_rocanon')!;
+    final completa = GameSave(
+      focus: const PreferenciasFocus(minutos: 5),
+      genero: Genero.chica,
+      primerCuentoVisto: true,
+      aventuraElegida: torta.id,
+      historiasLeidas: {for (final h in torta.historias) h.id},
+      bloqueo: const PreferenciasBloqueo(bloqueadas: {'com.ejemplo.juego'}),
+      inventario: Inventario([
+        for (final m in torta.misiones)
+          Otorgamiento(
+            sesionId: 'previa-${m.id}',
+            aventuraId: torta.id,
+            misionId: m.id,
+            objetoId: m.objetoId,
+            cantidad: m.necesarios,
+            fecha: 1,
+          ),
+      ]),
+    );
+    final (c, almacen, _, reloj) = await arrancar(
+      tester,
+      partida: completa.encode(),
+    );
+    expect(c.nivelActual.id, 'aguas_misteriosas');
+    expect(c.capitulosPrevios.map((a) => a.id), ['torta_rocanon']);
+
+    // Colección: solo lo de Aguas.
+    await tester.tap(find.text(Textos.tabColeccion));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('objetos-aguas_misteriosas')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('objetos-torta_rocanon')), findsNothing);
+
+    // Historias: el libro de Aguas y, aparte, la torta con sus objetos.
+    await tester.tap(find.text(Textos.tabHistorias));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('libro-aguas_misteriosas')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('libro-torta_rocanon')), findsNothing);
+    await tocarYEsperar(tester, 'capitulos-previos');
+    expect(find.text(Textos.capitulosPreviosTitulo), findsOneWidget);
+    expect(find.byKey(const ValueKey('libro-torta_rocanon')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('objetos-torta_rocanon')),
+      200,
+    );
+    expect(find.byKey(const ValueKey('premio')), findsOneWidget);
+
+    // Rehacer: pregunta primero; "Ahora no" no cambia nada.
+    await tocarYEsperar(tester, 'rehacer-torta_rocanon');
+    await tocarYEsperar(tester, 'rehacer-no');
+    expect(c.partida.repeticion, isNull);
+    await tocarYEsperar(tester, 'rehacer-torta_rocanon');
+    await tocarYEsperar(tester, 'rehacer-si');
+    expect(c.partida.repeticion!.numero, 1);
+    expect(find.text(Textos.capitulosPreviosTitulo), findsNothing);
+    expect(c.nivelActual.id, 'torta_rocanon');
+    expect(c.proxima!.$2.id, 'torta_huevos');
+    // El principio del cuento, otra vez para leer.
+    expect(c.historiasNuevas, 1);
+    expect(find.byKey(const ValueKey('rehaciendo')), findsOneWidget);
+    expect(guardada(almacen).repeticion!.aventuraId, 'torta_rocanon');
+
+    // Una sesión suma huevos a los de antes.
+    await tester.tap(find.text(Textos.tabFocus));
+    await tester.pumpAndSettle();
+    await empezar(tester);
+    await pasan(tester, reloj, 6 * min);
+    await tester.pumpAndSettle();
+    expect(c.partida.inventario.cantidad('huevos'), greaterThan(18000));
+    expect(c.partida.repeticion, isNotNull);
+  });
+
+  testWidgets('con un capítulo a medias, la torta no se rehace', (
+    tester,
+  ) async {
+    final torta = motorAventuras.aventura('torta_rocanon')!;
+    final g = GameSave(
+      focus: const PreferenciasFocus(minutos: 5),
+      genero: Genero.chico,
+      primerCuentoVisto: true,
+      bloqueo: const PreferenciasBloqueo(bloqueadas: {'com.ejemplo.juego'}),
+      inventario: Inventario([
+        for (final m in torta.misiones)
+          Otorgamiento(
+            sesionId: 'previa-${m.id}',
+            aventuraId: torta.id,
+            misionId: m.id,
+            objetoId: m.objetoId,
+            cantidad: m.necesarios,
+            fecha: 1,
+          ),
+        const Otorgamiento(
+          sesionId: 'aguas',
+          aventuraId: 'aguas_misteriosas',
+          misionId: 'aguas_sirenas',
+          objetoId: 'aguas_caracola_sirenas',
+          cantidad: 10,
+          fecha: 2,
+        ),
+      ]),
+    );
+    final (c, _, _, _) = await arrancar(tester, partida: g.encode());
+    await tester.tap(find.text(Textos.tabHistorias));
+    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'capitulos-previos');
+    final boton = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text(Textos.rehacer),
+        matching: find.byWidgetPredicate((w) => w is OutlinedButton),
+      ),
+    );
+    expect(boton.onPressed, isNull);
+    expect(find.text(Textos.rehacerDespues), findsOneWidget);
+    expect(c.puedeRehacer(torta), isFalse);
   });
 }

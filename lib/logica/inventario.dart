@@ -6,6 +6,20 @@
 /// cierre a mitad de camino o se abra dos veces).
 library;
 
+/// Una vez que se rehace una aventura ya completa. La primera vez que se
+/// juega es la vuelta 0; cada vez que se rehace, la que sigue.
+class Vuelta {
+  const Vuelta(this.aventuraId, this.numero);
+
+  final String aventuraId;
+  final int numero;
+
+  Map<String, dynamic> toJson() => {'aventura': aventuraId, 'vuelta': numero};
+
+  factory Vuelta.fromJson(Map<String, dynamic> j) =>
+      Vuelta(j['aventura'] as String, j['vuelta'] as int);
+}
+
 /// Una recompensa recibida.
 class Otorgamiento {
   const Otorgamiento({
@@ -15,6 +29,7 @@ class Otorgamiento {
     required this.objetoId,
     required this.cantidad,
     required this.fecha,
+    this.vuelta = 0,
   });
 
   final String sesionId;
@@ -26,6 +41,20 @@ class Otorgamiento {
   /// Cuándo se recibió (ms desde 1970).
   final int fecha;
 
+  /// En qué vuelta de la aventura (ver [Vuelta]). 0: la primera.
+  final int vuelta;
+
+  /// La misma recompensa, en la vuelta [n].
+  Otorgamiento enVuelta(int n) => Otorgamiento(
+    sesionId: sesionId,
+    aventuraId: aventuraId,
+    misionId: misionId,
+    objetoId: objetoId,
+    cantidad: cantidad,
+    fecha: fecha,
+    vuelta: n,
+  );
+
   Map<String, dynamic> toJson() => {
     'sesion': sesionId,
     'aventura': aventuraId,
@@ -33,6 +62,7 @@ class Otorgamiento {
     'objeto': objetoId,
     'cantidad': cantidad,
     'fecha': fecha,
+    if (vuelta != 0) 'vuelta': vuelta,
   };
 
   factory Otorgamiento.fromJson(Map<String, dynamic> j) => Otorgamiento(
@@ -42,6 +72,7 @@ class Otorgamiento {
     objetoId: j['objeto'] as String,
     cantidad: j['cantidad'] as int,
     fecha: j['fecha'] as int,
+    vuelta: j['vuelta'] as int? ?? 0,
   );
 }
 
@@ -60,6 +91,25 @@ class Inventario {
     final ids = {for (final o in nuevas) o.sesionId};
     if (ids.any(yaRecibida)) return this;
     return Inventario([...registro, ...nuevas]);
+  }
+
+  /// Lo que se ve al rehacer [v]: de esa aventura, solo lo de esa vuelta; de
+  /// las demás, todo. Sin vuelta, todo. Sirve para que el motor cuente la
+  /// vuelta nueva desde cero sin borrar nada.
+  Inventario vista(Vuelta? v) => v == null
+      ? this
+      : Inventario([
+          for (final o in registro)
+            if (o.aventuraId != v.aventuraId || o.vuelta == v.numero) o,
+        ]);
+
+  /// La última vuelta de la aventura con algo juntado (0: nunca se rehízo).
+  int ultimaVuelta(String aventuraId) {
+    var n = 0;
+    for (final o in registro) {
+      if (o.aventuraId == aventuraId && o.vuelta > n) n = o.vuelta;
+    }
+    return n;
   }
 
   int cantidad(String objetoId) {

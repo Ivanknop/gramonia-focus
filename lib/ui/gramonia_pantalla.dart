@@ -27,7 +27,7 @@ class GramoniaPantalla extends StatelessWidget {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        final inv = c.partida.inventario;
+        final inv = c.enJuego;
         return SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(16),
@@ -93,7 +93,7 @@ class AventuraPantalla extends StatelessWidget {
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
-          final inv = c.partida.inventario;
+          final inv = c.enJuego;
           final estado = c.motor.estado(a, inv);
           final ahora = c.motor.jugable(a, inv) ? c.proxima?.$2.id : null;
           final misiones = [
@@ -164,7 +164,7 @@ class _Mision extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final inv = c.partida.inventario;
+    final inv = c.enJuego;
     final hecho = c.motor.juntado(m, inv);
     final completa = c.motor.completa(m, inv);
     final o = a.objeto(m.objetoId);

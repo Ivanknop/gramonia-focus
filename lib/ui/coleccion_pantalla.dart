@@ -5,7 +5,9 @@ import '../logica/aventura.dart';
 import 'controlador.dart';
 import 'widgets.dart';
 
-/// Pestaña Colección: todo lo juntado, de todas las aventuras.
+/// Pestaña Colección: lo que se junta en el capítulo actual. Lo de los
+/// capítulos completos queda en Historias, en "Ver capítulos previos"
+/// (decidido por Iván, 2026-12-27).
 class ColeccionPantalla extends StatelessWidget {
   const ColeccionPantalla({super.key, required this.c});
 
@@ -13,107 +15,96 @@ class ColeccionPantalla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
         final inv = c.partida.inventario;
         return SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      const TituloPestana(Textos.coleccionTitulo),
-                      if (inv.total == 0)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Text(
-                            Textos.coleccionVacia,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                    ],
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const TituloPestana(Textos.coleccionTitulo),
+              if (inv.total == 0)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Text(
+                    Textos.coleccionVacia,
+                    textAlign: TextAlign.center,
                   ),
                 ),
-              ),
-              for (final a in c.motor.aventuras) ...[
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        Text(
-                          a.nombre,
-                          textAlign: TextAlign.center,
-                          style: tema.textTheme.titleMedium,
-                        ),
-                        if (a.nombreTotal case final nombre?)
-                          Text(
-                            Textos.totalReunido(
-                              nombre,
-                              c.motor.unidades(a, inv),
-                            ),
-                            key: ValueKey('total-${a.id}'),
-                            textAlign: TextAlign.center,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.all(16),
-                  sliver: SliverToBoxAdapter(
-                    // Wrap y no grilla: la última fila también va centrada.
-                    child: LayoutBuilder(
-                      builder: (context, caja) {
-                        final ancho = (caja.maxWidth - 16) / 3 - 0.1;
-                        Widget casilla(Widget w) => SizedBox(
-                          width: ancho,
-                          height: ancho / 0.8,
-                          child: w,
-                        );
-                        return Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final o in a.objetos)
-                              casilla(
-                                _Casilla(
-                                  objeto: o,
-                                  cantidad: inv.cantidad(o.id),
-                                  onTap: () => _detalle(context, a, o),
-                                ),
-                              ),
-                            // El premio final: aparece al completar la
-                            // aventura.
-                            if (a.premio case final p?)
-                              casilla(
-                                _Casilla(
-                                  key: const ValueKey('premio'),
-                                  objeto: p,
-                                  cantidad:
-                                      c.motor.fechaCompletada(a, inv) == null
-                                      ? 0
-                                      : 1,
-                                  onTap: () =>
-                                      _detalle(context, a, p, premio: true),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
+              const SizedBox(height: 16),
+              ObjetosCapitulo(c: c, a: c.nivelActual),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Los objetos de un capítulo: su nombre, el total reunido y una casilla por
+/// objeto (y el premio, si ya lo tiene). Cuenta todo lo juntado, también al
+/// rehacerlo.
+class ObjetosCapitulo extends StatelessWidget {
+  const ObjetosCapitulo({super.key, required this.c, required this.a});
+
+  final Controlador c;
+  final Aventura a;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final inv = c.partida.inventario;
+    return Column(
+      key: ValueKey('objetos-${a.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          a.nombre,
+          textAlign: TextAlign.center,
+          style: tema.textTheme.titleMedium,
+        ),
+        if (a.nombreTotal case final nombre?)
+          Text(
+            Textos.totalReunido(nombre, c.motor.unidades(a, inv)),
+            key: ValueKey('total-${a.id}'),
+            textAlign: TextAlign.center,
+          ),
+        const SizedBox(height: 16),
+        // Wrap y no grilla: la última fila también va centrada.
+        LayoutBuilder(
+          builder: (context, caja) {
+            final ancho = (caja.maxWidth - 16) / 3 - 0.1;
+            Widget casilla(Widget w) =>
+                SizedBox(width: ancho, height: ancho / 0.8, child: w);
+            return Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final o in a.objetos)
+                  casilla(
+                    _Casilla(
+                      objeto: o,
+                      cantidad: inv.cantidad(o.id),
+                      onTap: () => _detalle(context, a, o),
+                    ),
+                  ),
+                // El premio final: aparece al completar la aventura.
+                if (a.premio case final p?)
+                  casilla(
+                    _Casilla(
+                      key: const ValueKey('premio'),
+                      objeto: p,
+                      cantidad: c.motor.fechaCompletada(a, inv) == null ? 0 : 1,
+                      onTap: () => _detalle(context, a, p, premio: true),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 

@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gramonia_core/logica.dart';
 import 'package:gramonia_focus/data/aventuras.dart';
 import 'package:gramonia_focus/logica/bloqueo.dart';
 import 'package:gramonia_focus/logica/clasificacion.dart';
 import 'package:gramonia_focus/logica/game_save.dart';
+import 'package:gramonia_focus/logica/inventario.dart';
 import 'package:gramonia_focus/logica/sesion.dart';
 
 const min = 60 * 1000;
@@ -39,6 +42,31 @@ const partidaV2 = '''
  "historiasLeidas":["torta_intro"],"primerCuentoVisto":true,"musica":false}
 ''';
 
+/// Una partida de la versión 3 (app 0.4.0), con la torta completa. Tampoco
+/// se cambia.
+const partidaV3 = '''
+{"version":3,"jugador":{"genero":"chica","nombre":"Regi"},
+ "focus":{"minutos":25,"descanso":"sin"},
+ "sesionActual":null,
+ "historial":[{"id":"s1","config":{"modo":"profundo","foco":1500000,"pausaMax":150000,"descansoCada":null,"descanso":0},
+   "creada":1000000000000,"tramos":[{"t":"foco","d":1000000000000,"h":1000001500000}],
+   "cortadaEn":null,"aventura":"torta_rocanon","mision":"torta_velas","minimo":60000,"desfase":0,"sinPremio":false}],
+ "inventario":[
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_huevos","objeto":"huevos","cantidad":18000,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_harina","objeto":"semillas","cantidad":2000,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_nectar","objeto":"nectar","cantidad":900,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_caracolas","objeto":"caracolas","cantidad":100,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_flores","objeto":"flores","cantidad":200,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_leche","objeto":"leche","cantidad":1000,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_chocolate","objeto":"chocolate","cantidad":50,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_rellenos","objeto":"rellenos","cantidad":130,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_pisos","objeto":"pisos_torta","cantidad":49,"fecha":1},
+  {"sesion":"s1","aventura":"torta_rocanon","mision":"torta_velas","objeto":"velas","cantidad":4721,"fecha":2}],
+ "bloqueo":{"modo":"soloElegidas","bloqueadas":["com.google.android.youtube"],"permitidas":[],"aMano":[]},
+ "eleccion":{"aventura":"torta_rocanon","mision":"torta_velas"},
+ "historiasLeidas":["torta_h_velas","torta_intro"],"primerCuentoVisto":true,"musica":true}
+''';
+
 GameSave leer(String? partida) =>
     GameSave.decode(partida, focusInicial: inicial);
 
@@ -56,6 +84,43 @@ void main() {
     // Lo ya juntado no cambia con la regla nueva de recompensas.
     final otra = leer(g.encode());
     expect(otra.inventario.cantidad('huevos'), 4500);
+  });
+
+  test('lee una partida de la versión 3 sin perder nada', () {
+    final g = leer(partidaV3);
+    expect(g.nombre, 'Regi');
+    expect(g.inventario.registro, hasLength(10));
+    expect(g.inventario.registro.every((o) => o.vuelta == 0), isTrue);
+    expect(g.inventario.cantidad('velas'), 4721);
+    expect(g.repeticion, isNull);
+    expect(g.historiasLeidas, {'torta_h_velas', 'torta_intro'});
+    // Guardada otra vez, las recompensas se escriben igual que antes.
+    final j = jsonDecode(g.encode()) as Map<String, dynamic>;
+    expect(j['version'], GameSave.version);
+    expect((j['inventario'] as List).first, isNot(contains('vuelta')));
+    expect(leer(g.encode()).inventario.cantidad('velas'), 4721);
+  });
+
+  test('la vuelta que se rehace y la de cada recompensa se guardan', () {
+    final g = const GameSave(focus: inicial).copyWith(
+      repeticion: const Vuelta('torta_rocanon', 2),
+      inventario: const Inventario([
+        Otorgamiento(
+          sesionId: 'r',
+          aventuraId: 'torta_rocanon',
+          misionId: 'torta_huevos',
+          objetoId: 'huevos',
+          cantidad: 900,
+          fecha: 1,
+          vuelta: 2,
+        ),
+      ]),
+    );
+    final otra = leer(g.encode());
+    expect(otra.repeticion!.aventuraId, 'torta_rocanon');
+    expect(otra.repeticion!.numero, 2);
+    expect(otra.inventario.registro.single.vuelta, 2);
+    expect(otra.copyWith(sinRepeticion: true).repeticion, isNull);
   });
 
   test('el nombre se guarda', () {
