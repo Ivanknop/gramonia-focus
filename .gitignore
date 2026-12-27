@@ -25,3 +25,6 @@ __pycache__/
 
 # APKs armados con canon/tool/build_apk.sh
 /apk/
+
+# Capturas y archivos de prueba
+temp/

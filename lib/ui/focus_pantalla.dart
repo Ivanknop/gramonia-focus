@@ -43,7 +43,11 @@ ButtonStyle _botonGrande(Color color) => FilledButton.styleFrom(
   backgroundColor: color,
   foregroundColor: Pastel.tinta,
   minimumSize: const Size.fromHeight(60),
-  textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+  textStyle: const TextStyle(
+    fontFamily: textFont,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+  ),
 );
 
 /// Solo lo necesario: qué se junta, cuánto tiempo y empezar. Las apps que
@@ -67,7 +71,7 @@ class _Preparar extends StatelessWidget {
         Center(
           child: OutlinedText(
             Textos.focusTitulo,
-            style: tema.textTheme.displaySmall!.copyWith(color: Colors.white),
+            style: tema.textTheme.displaySmall!.copyWith(color: Pastel.crema),
           ),
         ),
         const SizedBox(height: 12),
@@ -136,8 +140,7 @@ class _Preparar extends StatelessWidget {
                       label: Text(Textos.minutos(m)),
                       selected: f.minutos == m,
                       backgroundColor: Pastel.papel,
-                      selectedColor:
-                          Pastel.globos[i % Pastel.globos.length],
+                      selectedColor: Pastel.globos[i % Pastel.globos.length],
                       onSelected: (_) => c.elegirMinutos(m),
                     ),
                 ],
@@ -235,7 +238,7 @@ class _Tutorial extends StatelessWidget {
         Center(
           child: OutlinedText(
             Textos.tutorialTitulo,
-            style: tema.textTheme.displaySmall!.copyWith(color: Colors.white),
+            style: tema.textTheme.displaySmall!.copyWith(color: Pastel.crema),
           ),
         ),
         const SizedBox(height: 8),

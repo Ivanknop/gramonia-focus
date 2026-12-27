@@ -90,7 +90,7 @@ class _PausaPantallaState extends State<PausaPantalla> {
                     child: OutlinedText(
                       Textos.quererPausar(c.partida.nombre),
                       style: tema.textTheme.headlineLarge!.copyWith(
-                        color: Colors.white,
+                        color: Pastel.crema,
                       ),
                     ),
                   ),

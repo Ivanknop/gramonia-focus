@@ -5,10 +5,11 @@ import '../data/textos.dart';
 import '../logica/aventura.dart';
 import 'controlador.dart';
 import 'historias_pantalla.dart';
+import 'tema.dart';
 import 'widgets.dart';
 
-/// El festejo al completar una aventura: sus historias finales, una detrás
-/// de otra, y al final el premio.
+/// El festejo al completar una aventura: sus historias finales, como libro
+/// de hojas, y al final el premio.
 class FestejoPantalla extends StatefulWidget {
   const FestejoPantalla({super.key, required this.c, required this.a});
 
@@ -20,66 +21,25 @@ class FestejoPantalla extends StatefulWidget {
 }
 
 class _FestejoPantallaState extends State<FestejoPantalla> {
-  var _historia = 0;
-  var _lineas = 1;
-
-  List<Historia> get _festejo => widget.a.festejo;
-
-  @override
-  void initState() {
-    super.initState();
-    // Después del primer cuadro: marcarlas avisa a las otras pantallas.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => widget.c.marcarLeidas(_festejo.map((h) => h.id)),
-    );
-  }
-
-  bool get _enPremio => _historia >= _festejo.length;
-
-  void _seguir() {
-    setState(() {
-      final h = _festejo[_historia];
-      if (_lineas < h.lineas.length) {
-        _lineas++;
-      } else {
-        _historia++;
-        _lineas = 1;
-      }
-    });
-  }
+  var _enPremio = false;
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     if (_enPremio) return _premio(context);
-    final h = _festejo[_historia];
-    final ultimaLinea = _lineas >= h.lineas.length;
+    final a = widget.a;
     return Scaffold(
-      appBar: AppBar(title: TituloBarra(h.titulo)),
-      body: GestureDetector(
-        key: const ValueKey('festejo-tocar'),
-        behavior: HitTestBehavior.opaque,
-        onTap: _seguir,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (h.imagen case final img?) IlustracionCuento(img),
-            for (final l in h.lineas.take(_lineas))
-              GloboLinea(linea: l, a: widget.a, c: widget.c),
-            const SizedBox(height: 16),
-            Center(
-              child: ultimaLinea
-                  ? FilledButton(
-                      key: const ValueKey('festejo-seguir'),
-                      onPressed: _seguir,
-                      child: const Text(Textos.siguiente),
-                    )
-                  : Text(
-                      Textos.tocaParaSeguir,
-                      style: tema.textTheme.bodySmall,
-                    ),
-            ),
-          ],
+      appBar: AppBar(title: TituloBarra(a.nombre)),
+      body: FondoPastel(
+        gradiente: Pastel.fondoCuentos,
+        child: SafeArea(
+          child: LibroCuento(
+            c: widget.c,
+            a: a,
+            historias: a.festejo,
+            nuevas: true,
+            alVer: (h) => widget.c.marcarLeida(h.id),
+            alTerminar: () => setState(() => _enPremio = true),
+          ),
         ),
       ),
     );
@@ -97,7 +57,7 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
               child: OutlinedText(
                 widget.a.festejoTitulo ?? Textos.festejoTitulo,
                 style: tema.textTheme.displaySmall!.copyWith(
-                  color: Colors.white,
+                  color: Pastel.crema,
                 ),
               ),
             ),

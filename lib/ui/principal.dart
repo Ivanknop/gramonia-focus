@@ -12,6 +12,7 @@ import 'gramonia_pantalla.dart';
 import 'historias_pantalla.dart';
 import 'pausa_pantalla.dart';
 import 'perfil_pantalla.dart';
+import 'tema.dart';
 import 'widgets.dart';
 
 /// Las cinco pestañas, y los avisos que aparecen arriba de todo (fin de
@@ -324,7 +325,7 @@ class _BienvenidaState extends State<Bienvenida> {
       Center(
         child: OutlinedText(
           Textos.bienvenidaTitulo,
-          style: tema.textTheme.displaySmall!.copyWith(color: Colors.white),
+          style: tema.textTheme.displaySmall!.copyWith(color: Pastel.crema),
         ),
       ),
       const SizedBox(height: 16),
@@ -378,7 +379,7 @@ class _BienvenidaState extends State<Bienvenida> {
       Center(
         child: OutlinedText(
           Textos.queCuentoTitulo,
-          style: tema.textTheme.headlineMedium!.copyWith(color: Colors.white),
+          style: tema.textTheme.headlineMedium!.copyWith(color: Pastel.crema),
         ),
       ),
       const SizedBox(height: 16),

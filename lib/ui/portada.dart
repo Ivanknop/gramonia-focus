@@ -106,7 +106,7 @@ class _PortadaState extends State<Portada> with SingleTickerProviderStateMixin {
                 OutlinedText(
                   Textos.appTitulo,
                   style: tema.textTheme.displayMedium!.copyWith(
-                    color: Colors.white,
+                    color: Pastel.crema,
                   ),
                 ),
                 const SizedBox(height: 32),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:gramonia_core/gramonia_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -321,8 +323,8 @@ Future<void> abrirLibro(
   String? historia,
 }) => abrirPantalla(context, LibroPantalla(c: c, a: a, historia: historia));
 
-/// El libro de cuentos de una aventura: una página por parte abierta.
-class LibroPantalla extends StatefulWidget {
+/// El libro de cuentos de una aventura, con las partes abiertas.
+class LibroPantalla extends StatelessWidget {
   const LibroPantalla({
     super.key,
     required this.c,
@@ -335,121 +337,375 @@ class LibroPantalla extends StatefulWidget {
   final String? historia;
 
   @override
-  State<LibroPantalla> createState() => _LibroPantallaState();
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: TituloBarra(a.nombre)),
+    body: FondoPastel(
+      gradiente: Pastel.fondoCuentos,
+      child: SafeArea(
+        child: LibroCuento(
+          c: c,
+          a: a,
+          historias: [
+            for (final h in a.historias)
+              if (c.motor.historiaAbierta(a, h, c.enJuego)) h,
+          ],
+          inicio: historia,
+          alVer: (h) => c.marcarLeida(h.id),
+        ),
+      ),
+    ),
+  );
 }
 
-class _LibroPantallaState extends State<LibroPantalla> {
+/// Una sola parte, como libro: el primer cuento, antes de jugar.
+class HistoriaPantalla extends StatelessWidget {
+  const HistoriaPantalla({
+    super.key,
+    required this.c,
+    required this.a,
+    required this.h,
+    this.alTerminar,
+  });
+
+  final Controlador c;
+  final Aventura a;
+  final Historia h;
+
+  /// Si está, al final aparece un botón para seguir.
+  final VoidCallback? alTerminar;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: TituloBarra(a.nombre)),
+    body: FondoPastel(
+      gradiente: Pastel.fondoCuentos,
+      child: SafeArea(
+        child: LibroCuento(
+          c: c,
+          a: a,
+          historias: [h],
+          nuevas: true,
+          alTerminar: alTerminar,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Una hoja del libro: un pedazo de una parte del cuento, el que entra en la
+/// pantalla sin bajar.
+class Hoja {
+  const Hoja(this.h, this.desde, this.hasta);
+
+  final Historia h;
+
+  /// Las líneas de la parte que van en esta hoja: de [desde] a [hasta]
+  /// (sin incluirla).
+  final int desde;
+  final int hasta;
+
+  bool get primera => desde == 0;
+  bool get ultima => hasta >= h.lineas.length;
+}
+
+/// Reparte las partes en hojas que entren en [alto] sin bajar. [linea] dice
+/// cuánto ocupa cada línea; [cabecera], el título (y la ilustración) de la
+/// primera hoja de cada parte; [sigue], el encabezado de las demás. Abajo,
+/// cada hoja deja [pie] (el aviso de tocar) y la última de cada parte,
+/// [pieFinal] (el "Continuará…" o el FIN). Cada hoja
+/// lleva al menos una línea, y las líneas de una parte se reparten parejo
+/// entre sus hojas (para que no quede una sola línea en la última).
+List<Hoja> paginar(
+  List<Historia> partes, {
+  required double alto,
+  required double Function(Linea) linea,
+  required double Function(Historia) cabecera,
+  required double sigue,
+  required double pie,
+  required double pieFinal,
+}) {
+  List<Hoja> repartir(Historia h, double tope) {
+    final r = <Hoja>[];
+    var desde = 0;
+    while (desde < h.lineas.length) {
+      var usado = desde == 0 ? cabecera(h) : sigue;
+      var hasta = desde;
+      while (hasta < h.lineas.length) {
+        final abajo = hasta == h.lineas.length - 1 ? pieFinal : pie;
+        final n = linea(h.lineas[hasta]);
+        if (hasta > desde && usado + n + abajo > tope) break;
+        usado += n;
+        hasta++;
+      }
+      r.add(Hoja(h, desde, hasta));
+      desde = hasta;
+    }
+    return r;
+  }
+
+  final hojas = <Hoja>[];
+  for (final h in partes) {
+    final justas = repartir(h, alto);
+    // El tope más bajo que da la misma cantidad de hojas: así quedan
+    // parejas.
+    var (abajo, arriba) = (0.0, alto);
+    for (var i = 0; i < 24 && justas.length > 1; i++) {
+      final medio = (abajo + arriba) / 2;
+      if (repartir(h, medio).length <= justas.length) {
+        arriba = medio;
+      } else {
+        abajo = medio;
+      }
+    }
+    hojas.addAll(justas.length > 1 ? repartir(h, arriba) : justas);
+  }
+  return hojas;
+}
+
+/// Un libro de cuentos: cada parte se reparte en hojas que entran en la
+/// pantalla. Las partes nuevas se leen tocando, de a una línea; cuando la
+/// hoja se llena, tocar la pasa (decidido por Iván, 2026-12-27). Las hojas
+/// también se pasan corriéndolas desde la esquina.
+class LibroCuento extends StatefulWidget {
+  const LibroCuento({
+    super.key,
+    required this.c,
+    required this.a,
+    required this.historias,
+    this.inicio,
+    this.alVer,
+    this.alTerminar,
+    this.nuevas = false,
+  });
+
+  final Controlador c;
+  final Aventura a;
+  final List<Historia> historias;
+
+  /// En qué parte abre. Null: en la primera nueva (o en la primera).
+  final String? inicio;
+
+  /// Cuando se ve una parte (para marcarla leída).
+  final ValueChanged<Historia>? alVer;
+
+  /// Si está, en la última hoja, leída entera, aparece el botón de seguir.
+  final VoidCallback? alTerminar;
+
+  /// Todas se leen como nuevas (el primer cuento y el festejo).
+  final bool nuevas;
+
+  @override
+  State<LibroCuento> createState() => _LibroCuentoState();
+}
+
+class _LibroCuentoState extends State<LibroCuento> {
   final _hojas = GlobalKey<HojasState>();
 
-  /// Las leídas al abrir el libro: esas se muestran enteras; las nuevas, de
-  /// a una línea.
-  late final Set<String> _leidasAntes = {
-    for (final h in widget.a.historias)
-      if (widget.c.leida(h.id)) h.id,
-  };
+  /// Las leídas al abrir el libro: esas se ven enteras; las nuevas, de a una
+  /// línea.
+  late final Set<String> _leidasAntes = widget.nuevas
+      ? const {}
+      : {
+          for (final h in widget.historias)
+            if (widget.c.leida(h.id)) h.id,
+        };
 
   /// Cuántas líneas se ven de cada parte.
   final _vistas = <String, int>{};
 
-  late final List<Historia> _abiertas = [
-    for (final h in widget.a.historias)
-      if (widget.c.motor.historiaAbierta(widget.a, h, widget.c.enJuego)) h,
-  ];
+  List<Hoja> _paginas = const [];
+  Size? _tam;
 
-  late var _pagina = () {
-    final pedida = _abiertas.indexWhere((h) => h.id == widget.historia);
-    if (pedida >= 0) return pedida;
-    final nueva = _abiertas.indexWhere((h) => !_leidasAntes.contains(h.id));
-    return nueva >= 0 ? nueva : 0;
-  }();
+  /// La hoja que se ve (Hojas la cambia al pasarla).
+  var _pagina = 0;
 
-  int get _cantidad => _abiertas.length;
-
-  @override
-  void initState() {
-    super.initState();
-    // Después del primer cuadro: marcarla avisa a las otras pantallas.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _marcar(_pagina));
-  }
-
-  void _marcar(int i) {
-    if (i < _abiertas.length) widget.c.marcarLeida(_abiertas[i].id);
-  }
+  /// Dónde estaba la hoja que se ve, para no perderla si cambia el tamaño.
+  (String, int)? _ancla;
 
   int _vistasDe(Historia h) => _vistas.putIfAbsent(
     h.id,
     () => _leidasAntes.contains(h.id) ? h.lineas.length : 1,
   );
 
-  void _seguir(Historia h) {
-    if (_vistasDe(h) < h.lineas.length) {
-      setState(() => _vistas[h.id] = _vistasDe(h) + 1);
+  void _armar(Size tam, TextScaler escala, ThemeData tema) {
+    if (tam == _tam) return;
+    _tam = tam;
+    // Lo que ocupa cada cosa, medido con las letras de la hoja
+    // (ver _HojaCuento y GloboLinea).
+    final ancho = tam.width - 36 - 3;
+    final genero = widget.c.partida.genero;
+    double medir(String t, TextStyle? st, double w, {bool centro = false}) {
+      final tp = TextPainter(
+        text: TextSpan(text: t, style: st),
+        textAlign: centro ? TextAlign.center : TextAlign.start,
+        textDirection: TextDirection.ltr,
+        textScaler: escala,
+      )..layout(maxWidth: w);
+      final alto = tp.height;
+      tp.dispose();
+      return alto;
+    }
+
+    final cuerpo = tema.textTheme.bodyLarge;
+    final etiqueta = medir('Parte 1', tema.textTheme.labelMedium, ancho);
+    final chico = medir(Textos.correLaHoja, tema.textTheme.bodySmall, ancho);
+    double linea(Linea l) {
+      final t = conGenero(l.texto, genero);
+      if (l.quien == Linea.narracion) {
+        return medir(
+              t,
+              cuerpo?.copyWith(fontStyle: FontStyle.italic),
+              ancho,
+              centro: true,
+            ) +
+            16;
+      }
+      final w = ancho - 56 - 8 - 24;
+      final nombre = widget.a.personaje(l.quien)?.nombre;
+      final texto =
+          24 +
+          (nombre == null ? 0 : medir(nombre, tema.textTheme.labelLarge, w)) +
+          medir(t, cuerpo, w);
+      return math.max(56.0, texto) + 12;
+    }
+
+    double cabecera(Historia h) =>
+        etiqueta +
+        medir(h.titulo, tema.textTheme.headlineSmall, ancho, centro: true) +
+        8 +
+        (h.imagen == null ? 0 : 252);
+
+    _paginas = paginar(
+      widget.historias,
+      alto: tam.height - 16 - 24 - 3,
+      linea: linea,
+      cabecera: cabecera,
+      sigue: etiqueta,
+      // El aviso de abajo; al final de la parte, el FIN y, si hay, el botón.
+      pie: 16 + chico,
+      pieFinal:
+          16 +
+          medir(Textos.fin, tema.textTheme.headlineSmall, ancho) +
+          chico +
+          (widget.alTerminar == null ? 0 : 68),
+    );
+    final ancla = _ancla;
+    if (ancla == null) {
+      // La primera vez: la parte pedida, o la primera nueva.
+      var i = _paginas.indexWhere((p) => p.primera && p.h.id == widget.inicio);
+      if (i < 0) {
+        i = _paginas.indexWhere((p) => !_leidasAntes.contains(p.h.id));
+      }
+      _pagina = i < 0 ? 0 : i;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ver(_pagina));
+    } else {
+      final i = _paginas.indexWhere(
+        (p) => p.h.id == ancla.$1 && p.desde <= ancla.$2 && ancla.$2 < p.hasta,
+      );
+      _pagina = i < 0 ? 0 : i;
+    }
+    _anclar();
+    // Las hojas se arman al medir, después de dibujar el contador: se
+    // vuelve a dibujar con la cantidad nueva.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _anclar() {
+    if (_pagina < _paginas.length) {
+      _ancla = (_paginas[_pagina].h.id, _paginas[_pagina].desde);
+    }
+  }
+
+  /// Llega a una hoja: se ve al menos su primera línea, y la parte cuenta
+  /// como vista.
+  void _ver(int i) {
+    if (!mounted || i >= _paginas.length) return;
+    final p = _paginas[i];
+    if (_vistasDe(p.h) <= p.desde) {
+      setState(() => _vistas[p.h.id] = p.desde + 1);
+    }
+    widget.alVer?.call(p.h);
+  }
+
+  /// Tocar: la línea que sigue; si la hoja ya está completa, la hoja que
+  /// sigue.
+  void _tocar() {
+    final p = _paginas[_pagina];
+    if (_vistasDe(p.h) < p.hasta) {
+      setState(() => _vistas[p.h.id] = _vistasDe(p.h) + 1);
+    } else {
+      _hojas.currentState?.siguiente();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: TituloBarra(widget.a.nombre)),
-      body: FondoPastel(
-        gradiente: Pastel.fondoCuentos,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                  child: Hojas(
-                    key: _hojas,
-                    cantidad: _cantidad,
-                    actual: _pagina,
-                    alCambiar: (i) {
-                      setState(() => _pagina = i);
-                      _marcar(i);
-                    },
-                    pagina: (context, i) => PaginaCuento(
-                      key: ValueKey('pagina-${_abiertas[i].id}'),
+    final escala = MediaQuery.textScalerOf(context);
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                _armar(box.biggest, escala, tema);
+                return Hojas(
+                  key: _hojas,
+                  cantidad: _paginas.length,
+                  actual: _pagina,
+                  alCambiar: (i) {
+                    setState(() => _pagina = i);
+                    _anclar();
+                    _ver(i);
+                  },
+                  pagina: (context, i) {
+                    final p = _paginas[i];
+                    final ultimaDelLibro = i == _paginas.length - 1;
+                    return _HojaCuento(
+                      key: ValueKey('pagina-${p.h.id}-${p.desde}'),
                       c: widget.c,
                       a: widget.a,
-                      h: _abiertas[i],
-                      numero: widget.a.historias.indexOf(_abiertas[i]) + 1,
-                      vistas: _vistasDe(_abiertas[i]),
-                      alTocar: () => _seguir(_abiertas[i]),
-                      hayMas: i < _cantidad - 1,
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    key: const ValueKey('pagina-anterior'),
-                    tooltip: Textos.volverPagina,
-                    onPressed: _pagina > 0
-                        ? () => _hojas.currentState?.anterior()
-                        : null,
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Text(
-                    '${_pagina + 1} / $_cantidad',
-                    style: tema.textTheme.titleSmall,
-                  ),
-                  IconButton(
-                    key: const ValueKey('pagina-siguiente'),
-                    tooltip: Textos.pasarPagina,
-                    onPressed: _pagina < _cantidad - 1
-                        ? () => _hojas.currentState?.siguiente()
-                        : null,
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
-              ),
-            ],
+                      hoja: p,
+                      vistas: _vistasDe(p.h).clamp(p.desde, p.hasta),
+                      alTocar: _tocar,
+                      hayMas: !ultimaDelLibro,
+                      alTerminar: ultimaDelLibro ? widget.alTerminar : null,
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
-      ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              key: const ValueKey('pagina-anterior'),
+              tooltip: Textos.volverPagina,
+              onPressed: _pagina > 0
+                  ? () => _hojas.currentState?.anterior()
+                  : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Text(
+              '${_pagina + 1} / ${_paginas.length}',
+              style: tema.textTheme.titleSmall,
+            ),
+            IconButton(
+              key: const ValueKey('pagina-siguiente'),
+              tooltip: Textos.pasarPagina,
+              onPressed: _pagina < _paginas.length - 1
+                  ? () => _hojas.currentState?.siguiente()
+                  : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -481,14 +737,13 @@ class _Papel extends StatelessWidget {
   );
 }
 
-/// Una parte del cuento en su página: se toca para ver la línea siguiente.
-class PaginaCuento extends StatefulWidget {
-  const PaginaCuento({
+/// Una hoja del libro: se toca para ver la línea siguiente o pasar la hoja.
+class _HojaCuento extends StatelessWidget {
+  const _HojaCuento({
     super.key,
     required this.c,
     required this.a,
-    required this.h,
-    required this.numero,
+    required this.hoja,
     required this.vistas,
     required this.alTocar,
     required this.hayMas,
@@ -497,91 +752,71 @@ class PaginaCuento extends StatefulWidget {
 
   final Controlador c;
   final Aventura a;
-  final Historia h;
-  final int numero;
+  final Hoja hoja;
 
-  /// Cuántas líneas se ven.
+  /// Hasta qué línea de la parte se ve.
   final int vistas;
   final VoidCallback alTocar;
 
-  /// Si después hay otra página (para invitar a pasar la hoja).
+  /// Si después hay otra hoja.
   final bool hayMas;
-
-  /// Si está, al final aparece un botón para seguir (el primer cuento).
   final VoidCallback? alTerminar;
-
-  @override
-  State<PaginaCuento> createState() => _PaginaCuentoState();
-}
-
-class _PaginaCuentoState extends State<PaginaCuento> {
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(PaginaCuento old) {
-    super.didUpdateWidget(old);
-    // Apareció una línea nueva: se baja hasta ella.
-    if (widget.vistas > old.vistas) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_scroll.hasClients) return;
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      });
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final h = widget.h;
-    final todas = widget.vistas >= h.lineas.length;
-    final fin = h.id == widget.a.historias.last.id;
+    final h = hoja.h;
+    final completa = vistas >= hoja.hasta;
+    final fin = h.id == a.historias.last.id;
     final chico = tema.textTheme.bodySmall!.copyWith(color: Pastel.tinta);
+    final numero = a.historias.indexOf(h) + 1;
     return _Papel(
       child: GestureDetector(
         key: const ValueKey('cuento-tocar'),
         behavior: HitTestBehavior.opaque,
-        onTap: todas ? null : widget.alTocar,
+        // Siempre con toque (al final no hace nada): sin él, un toque se
+        // tomaría como un arrastre cortito y pasaría la hoja para atrás.
+        onTap: alTocar,
+        // Por si en un celular muy chico no entra: se puede bajar igual.
         child: SingleChildScrollView(
-          controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 56),
+          key: const ValueKey('hoja-scroll'),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                Textos.parte(widget.numero),
+                Textos.parte(numero),
                 textAlign: TextAlign.center,
                 style: tema.textTheme.labelMedium!.copyWith(
                   color: Pastel.tinta,
                 ),
               ),
-              Center(
-                child: OutlinedText(
-                  h.titulo,
-                  textAlign: TextAlign.center,
-                  style: tema.textTheme.headlineSmall!.copyWith(
-                    color: Pastel.duraznoVivo,
+              if (hoja.primera) ...[
+                Center(
+                  child: OutlinedText(
+                    h.titulo,
+                    textAlign: TextAlign.center,
+                    style: tema.textTheme.headlineSmall!.copyWith(
+                      color: Pastel.duraznoVivo,
+                    ),
+                    strokeWidth: 4,
                   ),
-                  strokeWidth: 4,
                 ),
-              ),
-              const SizedBox(height: 8),
-              if (h.imagen case final img?) IlustracionCuento(img, alto: 240),
-              for (final l in h.lineas.take(widget.vistas))
-                GloboLinea(linea: l, a: widget.a, c: widget.c),
+                const SizedBox(height: 8),
+                if (h.imagen case final img?) IlustracionCuento(img, alto: 240),
+              ],
+              for (final l in h.lineas.sublist(hoja.desde, vistas))
+                GloboLinea(linea: l, a: a, c: c),
               const SizedBox(height: 16),
-              if (!todas)
+              if (!completa)
                 Text(
                   Textos.tocaParaSeguir,
+                  textAlign: TextAlign.center,
+                  style: chico,
+                )
+              else if (!hoja.ultima)
+                Text(
+                  Textos.tocaParaPasar,
                   textAlign: TextAlign.center,
                   style: chico,
                 )
@@ -596,14 +831,14 @@ class _PaginaCuentoState extends State<PaginaCuento> {
                     ),
                   ),
                 ),
-                if (widget.hayMas && widget.alTerminar == null)
+                if (hayMas)
                   Text(
                     Textos.correLaHoja,
                     textAlign: TextAlign.center,
                     style: chico,
                   ),
               ],
-              if (todas && widget.alTerminar != null)
+              if (completa && alTerminar != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
                   child: FilledButton(
@@ -613,61 +848,11 @@ class _PaginaCuentoState extends State<PaginaCuento> {
                       foregroundColor: Pastel.tinta,
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    onPressed: widget.alTerminar,
+                    onPressed: alTerminar,
                     child: const Text(Textos.siguiente),
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Una sola parte, como página de libro: el primer cuento, antes de jugar.
-class HistoriaPantalla extends StatefulWidget {
-  const HistoriaPantalla({
-    super.key,
-    required this.c,
-    required this.a,
-    required this.h,
-    this.alTerminar,
-  });
-
-  final Controlador c;
-  final Aventura a;
-  final Historia h;
-
-  /// Si está, al final aparece un botón para seguir (el primer cuento).
-  final VoidCallback? alTerminar;
-
-  @override
-  State<HistoriaPantalla> createState() => _HistoriaPantallaState();
-}
-
-class _HistoriaPantallaState extends State<HistoriaPantalla> {
-  var _vistas = 1;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: TituloBarra(widget.a.nombre)),
-      body: FondoPastel(
-        gradiente: Pastel.fondoCuentos,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: PaginaCuento(
-              c: widget.c,
-              a: widget.a,
-              h: widget.h,
-              numero: widget.a.historias.indexOf(widget.h) + 1,
-              vistas: _vistas,
-              alTocar: () => setState(() => _vistas++),
-              hayMas: false,
-              alTerminar: widget.alTerminar,
-            ),
           ),
         ),
       ),

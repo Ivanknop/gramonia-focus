@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gramonia_core/gramonia_core.dart';
 import 'package:gramonia_focus/app.dart';
@@ -18,6 +20,7 @@ import 'package:gramonia_focus/servicios/plataforma.dart';
 import 'package:gramonia_focus/ui/controlador.dart';
 import 'package:gramonia_focus/ui/historias_pantalla.dart';
 import 'package:gramonia_focus/ui/portada.dart';
+import 'package:gramonia_focus/ui/tema.dart';
 import 'package:material_ui/material_ui.dart';
 
 const min = 60 * 1000;
@@ -97,6 +100,53 @@ Future<void> tocar(WidgetTester tester, String clave) async {
   await tester.tap(f);
 }
 
+/// Carga las tipografías del canon, para medir como en el celular.
+Future<void> cargarFuentesDelCanon() async {
+  Future<void> cargar(String familia, List<String> archivos) async {
+    final l = FontLoader(familia);
+    for (final f in archivos) {
+      l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await l.load();
+  }
+
+  const n = 'canon/assets/fuentes/Nunito/static';
+  await cargar('Nunito', [
+    '$n/Nunito-Regular.ttf',
+    '$n/Nunito-Italic.ttf',
+    '$n/Nunito-Bold.ttf',
+    '$n/Nunito-ExtraBold.ttf',
+  ]);
+  await cargar('LuckiestGuy', [
+    'canon/assets/fuentes/LuckiestGuy/LuckiestGuy-Regular.ttf',
+  ]);
+}
+
+/// Lee el libro tocando (línea por línea y hoja por hoja) hasta que aparece
+/// [hasta]. Devuelve los títulos de las partes que se vieron.
+Future<Set<String>> leer(WidgetTester tester, Finder hasta) async {
+  final titulos = <String>{};
+  for (var i = 0; i < 300 && hasta.evaluate().isEmpty; i++) {
+    for (final e in find.byType(OutlinedText).evaluate()) {
+      titulos.add((e.widget as OutlinedText).text);
+    }
+    await tester.tap(find.byKey(const ValueKey('cuento-tocar')).first);
+    await tester.pumpAndSettle();
+  }
+  expect(hasta, findsWidgets);
+  return titulos;
+}
+
+/// El contador de hojas: "3 / 7" → (3, 7).
+(int, int) contador(WidgetTester tester) {
+  final t = tester
+      .widgetList<Text>(find.byType(Text))
+      .map((w) => w.data ?? '')
+      .firstWhere((d) => RegExp(r'^\d+ / \d+$').hasMatch(d));
+  final [a, b] = t.split(' / ').map(int.parse).toList();
+  return (a, b);
+}
+
 /// Ya jugó una vez (el focus de prueba del tutorial está hecho).
 const conGenero =
     '{"version":2,"jugador":{"genero":"chica"},"focus":{"minutos":25,"descanso":"sin"},'
@@ -134,6 +184,10 @@ GameSave guardada(AlmacenMemoria almacen) => GameSave.decode(
 );
 
 void main() {
+  // Con las letras de verdad: la de los tests es mucho más ancha, y el libro
+  // reparte las hojas según cuánto ocupa el texto.
+  setUpAll(cargarFuentesDelCanon);
+
   testWidgets('la primera vez: portada, cómo hablarte, primer cuento y app', (
     tester,
   ) async {
@@ -176,10 +230,7 @@ void main() {
     final (_, h) = c.motor.primerCuento()!;
     expect(find.text(h.titulo), findsWidgets);
     expect(find.byType(IlustracionCuento), findsOneWidget);
-    for (var i = 1; i < h.lineas.length; i++) {
-      await tester.tap(find.byKey(const ValueKey('cuento-tocar')));
-      await tester.pumpAndSettle();
-    }
+    await leer(tester, find.byKey(const ValueKey('cuento-seguir')));
     await tocar(tester, 'cuento-seguir');
     await tester.pump();
     // La primera vez, el tutorial.
@@ -243,16 +294,15 @@ void main() {
     expect(find.text(a.historias[0].titulo), findsOneWidget);
     expect(find.text(a.historias[1].titulo), findsNothing);
     await tocarYEsperar(tester, 'parte-torta_intro');
-    // Nueva: se lee tocando, de a una línea.
-    for (var i = 1; i < a.historias[0].lineas.length; i++) {
-      await tester.tap(find.byKey(const ValueKey('cuento-tocar')));
-      await tester.pumpAndSettle();
-    }
+    // Nueva: se lee tocando, de a una línea; la hoja llena se pasa tocando.
+    expect(contador(tester).$1, 1);
+    await leer(tester, find.text(Textos.continuara).hitTestable());
     // Sigue: el FIN es solo de la última parte.
-    expect(find.text(Textos.continuara).hitTestable(), findsOneWidget);
     expect(find.text(Textos.fin), findsNothing);
-    // Las cerradas no están en el libro.
-    expect(find.text('1 / 1'), findsOneWidget);
+    // Las cerradas no están en el libro: es la última hoja.
+    final (hoja, hojas) = contador(tester);
+    expect(hoja, hojas);
+    expect(hojas, greaterThan(1));
   });
 
   testWidgets('una parte nueva: aviso en la pestaña y se lee tocando', (
@@ -287,17 +337,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('libro-novedad')), findsOneWidget);
     await tocarYEsperar(tester, 'libro-torta_rocanon');
-    // Abre en la parte nueva, de a una línea.
+    // Abre en la parte nueva (después de las hojas de la primera), de a una
+    // línea.
     final nueva = torta.historias[1];
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text(nueva.titulo), findsWidgets);
+    expect(contador(tester).$1, greaterThan(1));
     expect(find.text(Textos.tocaParaSeguir), findsOneWidget);
-    for (var i = 1; i < nueva.lineas.length; i++) {
-      await tester.tap(find.byKey(const ValueKey('cuento-tocar')));
-      await tester.pumpAndSettle();
-    }
+    await leer(tester, find.text(Textos.continuara).hitTestable());
     expect(find.text(Textos.tocaParaSeguir), findsNothing);
     expect(c.partida.historiasLeidas, contains(nueva.id));
     expect(c.historiasNuevas, 0);
+    final (ultima, _) = contador(tester);
     // Hacia atrás, corriendo la hoja desde la esquina izquierda.
     final libro = tester.getRect(find.byKey(const ValueKey('cuento-tocar')));
     await tester.dragFrom(
@@ -305,14 +355,14 @@ void main() {
       Offset(libro.width * 0.9, -20),
     );
     await tester.pumpAndSettle();
-    expect(find.text('1 / 2'), findsOneWidget);
+    expect(contador(tester).$1, ultima - 1);
     // Y hacia adelante, desde la esquina derecha.
     await tester.dragFrom(
       libro.bottomRight - const Offset(10, 10),
       Offset(-libro.width * 0.9, -20),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(contador(tester).$1, ultima);
   });
 
   testWidgets('tutorial: permisos y un focus de prueba de 1 minuto', (
@@ -703,15 +753,13 @@ void main() {
     expect(find.text(Textos.aventuraCompleta), findsOneWidget);
     await tocarYEsperar(tester, 'genial');
 
-    // Las cuatro historias del festejo, en orden.
-    for (final h in torta.festejo) {
-      expect(find.text(h.titulo), findsOneWidget);
-      for (var i = 1; i < h.lineas.length; i++) {
-        await tester.tap(find.byKey(const ValueKey('festejo-tocar')));
-        await tester.pump();
-      }
-      await tocarYEsperar(tester, 'festejo-seguir');
-    }
+    // El capítulo final, hoja por hoja.
+    final vistos = await leer(
+      tester,
+      find.byKey(const ValueKey('cuento-seguir')),
+    );
+    expect(vistos, containsAll(torta.festejo.map((h) => h.titulo)));
+    await tocarYEsperar(tester, 'cuento-seguir');
     // OutlinedText dibuja el título dos veces (contorno y relleno).
     expect(find.text(Textos.festejoTitulo), findsWidgets);
     await tocarYEsperar(tester, 'festejo-fin');
@@ -778,14 +826,12 @@ void main() {
 
     // La Isla Morada y el misterio de la Isla Negra.
     expect(aguas.festejo, hasLength(2));
-    for (final h in aguas.festejo) {
-      expect(find.text(h.titulo), findsOneWidget);
-      for (var i = 1; i < h.lineas.length; i++) {
-        await tester.tap(find.byKey(const ValueKey('festejo-tocar')));
-        await tester.pump();
-      }
-      await tocarYEsperar(tester, 'festejo-seguir');
-    }
+    final vistos = await leer(
+      tester,
+      find.byKey(const ValueKey('cuento-seguir')),
+    );
+    expect(vistos, containsAll(aguas.festejo.map((h) => h.titulo)));
+    await tocarYEsperar(tester, 'cuento-seguir');
     expect(find.text(TextosAguas.festejoTitulo), findsWidgets);
     expect(find.text(Textos.festejoTitulo), findsNothing);
     expect(find.text(Textos.continuara), findsOneWidget);
@@ -922,5 +968,103 @@ void main() {
     expect(boton.onPressed, isNull);
     expect(find.text(Textos.rehacerDespues), findsOneWidget);
     expect(c.puedeRehacer(torta), isFalse);
+  });
+
+  for (final (nombre, tam, dpr) in [
+    ('celular', const Size(1080, 2400), 2.75),
+    ('celular chico', const Size(720, 1280), 2.0),
+  ]) {
+    testWidgets('cada hoja del libro entra sin bajar ($nombre)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = tam;
+      tester.view.devicePixelRatio = dpr;
+      addTearDown(tester.view.reset);
+      final todo = Inventario([
+        for (final a in motorAventuras.aventuras)
+          for (final m in a.misiones)
+            Otorgamiento(
+              sesionId: 'p-${m.id}',
+              aventuraId: a.id,
+              misionId: m.id,
+              objetoId: m.objetoId,
+              cantidad: m.necesarios,
+              fecha: 1,
+            ),
+      ]);
+      final c = Controlador(
+        almacen: AlmacenMemoria(
+          GameSave(
+            focus: const PreferenciasFocus(minutos: 25),
+            genero: Genero.chica,
+            primerCuentoVisto: true,
+            inventario: todo,
+            historiasLeidas: {
+              for (final a in motorAventuras.aventuras)
+                for (final h in a.historias) h.id,
+            },
+          ).encode(),
+        ),
+        plataforma: PlataformaFalsa(),
+        debug: false,
+      );
+      c.cargar();
+      await tester.pump();
+      addTearDown(c.dispose);
+      for (final a in motorAventuras.aventuras) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: temaFocus(),
+            home: LibroPantalla(c: c, a: a),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final (_, hojas) = contador(tester);
+        for (var i = 1; i <= hojas; i++) {
+          final scroll = tester.state<ScrollableState>(
+            find.descendant(
+              of: find.byKey(const ValueKey('hoja-scroll')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          expect(
+            scroll.position.maxScrollExtent,
+            0,
+            reason: '${a.id}, hoja $i de $hojas',
+          );
+          if (i < hojas) {
+            await tester.tap(find.byKey(const ValueKey('pagina-siguiente')));
+            await tester.pumpAndSettle();
+          }
+        }
+      }
+    });
+  }
+
+  testWidgets('tocar una hoja llena la pasa', (tester) async {
+    final (c, _, _, _) = await arrancar(tester, partida: conGenero);
+    await tester.tap(find.text(Textos.tabHistorias));
+    await tester.pumpAndSettle();
+    await tocarYEsperar(tester, 'parte-torta_intro');
+    final (_, hojas) = contador(tester);
+    expect(hojas, greaterThan(1));
+    await leer(tester, find.text(Textos.tocaParaPasar));
+    expect(contador(tester).$1, 1);
+    await tester.tap(find.byKey(const ValueKey('cuento-tocar')).first);
+    await tester.pumpAndSettle();
+    expect(contador(tester).$1, 2);
+    // En la hoja nueva se ve su primera línea, y se sigue tocando.
+    expect(find.text(Textos.tocaParaSeguir), findsOneWidget);
+    expect(c.partida.historiasLeidas, contains('torta_intro'));
+    // En la última hoja, leída entera, tocar no la cambia (ni a la izquierda).
+    await leer(tester, find.text(Textos.continuara).hitTestable());
+    final (hoja, hojas2) = contador(tester);
+    expect(hoja, hojas2);
+    final papel = tester.getRect(find.byKey(const ValueKey('cuento-tocar')));
+    for (final x in [0.25, 0.5, 0.75]) {
+      await tester.tapAt(Offset(papel.left + papel.width * x, papel.center.dy));
+      await tester.pumpAndSettle();
+      expect(contador(tester).$1, hojas2, reason: 'toque en $x');
+    }
   });
 }

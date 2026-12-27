@@ -22,7 +22,7 @@ class TituloPestana extends StatelessWidget {
     child: OutlinedText(
       texto,
       style: Theme.of(context).textTheme.headlineMedium!
-          .copyWith(color: Colors.white),
+          .copyWith(color: Pastel.crema),
     ),
   );
 }

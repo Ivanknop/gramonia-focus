@@ -321,6 +321,7 @@ abstract final class Textos {
   static const volverPagina = 'Volver a la página anterior';
   static const correLaHoja = 'Corré la hoja desde la esquina';
   static const tocaParaSeguir = 'Tocá para seguir';
+  static const tocaParaPasar = 'Tocá para pasar la hoja';
   static const fin = 'FIN';
   static const continuara = 'Continuará...';
   static String parte(int n) => 'Parte $n';

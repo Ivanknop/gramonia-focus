@@ -22,6 +22,10 @@ abstract final class Pastel {
   static const lilaVivo = Color(0xFFB79CE6);
   static const amarillo = Color(0xFFFFEDAF);
 
+  /// Amarillo crema: el relleno de los títulos con contorno (decidido por
+  /// Iván, 2026-12-27).
+  static const crema = Color(0xFFFFF1BD);
+
   /// El papel de las páginas del libro.
   static const papel = Color(0xFFFFF8EA);
 
