@@ -8,8 +8,9 @@ library;
 
 import '../logica/aventura.dart';
 import '../logica/motor_aventuras.dart';
+import 'aventura_aguas.dart';
 import 'aventura_torta.dart';
 
-final aventuras = <Aventura>[aventuraTorta];
+final aventuras = <Aventura>[aventuraTorta, aventuraAguas];
 
 final motorAventuras = MotorAventuras(aventuras);

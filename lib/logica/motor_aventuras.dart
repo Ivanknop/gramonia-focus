@@ -72,12 +72,20 @@ class MotorAventuras {
   double progresoGeneral(Inventario inv) => _progreso(aventuras, inv);
 
   double _progreso(List<Aventura> cuales, Inventario inv) {
+    final (hecho, total) = _unidades(cuales, inv);
+    return total == 0 ? 0 : hecho / total;
+  }
+
+  /// Unidades juntadas y necesarias de la aventura (para el total reunido).
+  (int, int) unidades(Aventura a, Inventario inv) => _unidades([a], inv);
+
+  (int, int) _unidades(List<Aventura> cuales, Inventario inv) {
     var hecho = 0, total = 0;
     for (final m in cuales.expand((a) => a.misiones)) {
       hecho += juntado(m, inv);
       total += m.necesarios;
     }
-    return total == 0 ? 0 : hecho / total;
+    return (hecho, total);
   }
 
   /// Cuándo se completó la aventura: la fecha de la recompensa que terminó

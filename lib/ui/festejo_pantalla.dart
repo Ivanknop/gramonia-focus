@@ -95,16 +95,17 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
           children: [
             Center(
               child: OutlinedText(
-                Textos.festejoTitulo,
+                widget.a.festejoTitulo ?? Textos.festejoTitulo,
                 style: tema.textTheme.displaySmall!.copyWith(
                   color: Colors.white,
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Center(
+            Center(
               child: Dibujo(
-                'canon/assets/personajes/rocanon_animado.webp',
+                widget.a.festejoImagen ??
+                    'canon/assets/personajes/rocanon_animado.webp',
                 size: 160,
               ),
             ),
@@ -116,7 +117,7 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
             ],
             const SizedBox(height: 8),
             Text(
-              Textos.fin,
+              widget.a.festejoFin ?? Textos.fin,
               textAlign: TextAlign.center,
               style: tema.textTheme.headlineSmall,
             ),
@@ -124,7 +125,7 @@ class _FestejoPantallaState extends State<FestejoPantalla> {
             FilledButton(
               key: const ValueKey('festejo-fin'),
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(Textos.terminarFestejo),
+              child: Text(widget.a.festejoBoton ?? Textos.terminarFestejo),
             ),
           ],
         ),

@@ -720,4 +720,81 @@ void main() {
       containsAll(torta.festejo.map((h) => h.id)),
     );
   });
+
+  testWidgets('después de la torta, Aguas: total en la Colección y festejo', (
+    tester,
+  ) async {
+    // La torta completa y todo Aguas, menos una caracola de la Isla Morada.
+    final torta = motorAventuras.aventura('torta_rocanon')!;
+    final aguas = motorAventuras.aventura('aguas_misteriosas')!;
+    final casi = GameSave(
+      focus: const PreferenciasFocus(minutos: 5),
+      genero: Genero.chica,
+      primerCuentoVisto: true,
+      aventuraElegida: torta.id,
+      bloqueo: const PreferenciasBloqueo(bloqueadas: {'com.ejemplo.juego'}),
+      inventario: Inventario([
+        for (final a in [torta, aguas])
+          for (final m in a.misiones)
+            Otorgamiento(
+              sesionId: 'previa-${m.id}',
+              aventuraId: a.id,
+              misionId: m.id,
+              objetoId: m.objetoId,
+              cantidad: a == aguas && m.esFinal
+                  ? m.necesarios - 1
+                  : m.necesarios,
+              fecha: 1,
+            ),
+      ]),
+    );
+    final (c, almacen, _, reloj) = await arrancar(
+      tester,
+      partida: casi.encode(),
+    );
+    expect(c.proxima!.$2.id, 'aguas_isla_7');
+
+    await tester.tap(find.text(Textos.tabColeccion));
+    await tester.pumpAndSettle();
+    final (n, total) = c.motor.unidades(aguas, c.partida.inventario);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('total-aguas_misteriosas')),
+      200,
+    );
+    expect(
+      find.text(Textos.totalReunido(TextosAguas.nombreTotal, (n, total))),
+      findsOneWidget,
+    );
+    expect(n, total - 1);
+    await tester.tap(find.text(Textos.tabFocus));
+    await tester.pumpAndSettle();
+
+    await empezar(tester);
+    await pasan(tester, reloj, 6 * min);
+    await tester.pumpAndSettle();
+    expect(find.text(Textos.aventuraCompleta), findsOneWidget);
+    await tocarYEsperar(tester, 'genial');
+
+    // La Isla Morada y el misterio de la Isla Negra.
+    expect(aguas.festejo, hasLength(2));
+    for (final h in aguas.festejo) {
+      expect(find.text(h.titulo), findsOneWidget);
+      for (var i = 1; i < h.lineas.length; i++) {
+        await tester.tap(find.byKey(const ValueKey('festejo-tocar')));
+        await tester.pump();
+      }
+      await tocarYEsperar(tester, 'festejo-seguir');
+    }
+    expect(find.text(TextosAguas.festejoTitulo), findsWidgets);
+    expect(find.text(Textos.festejoTitulo), findsNothing);
+    expect(find.text(Textos.continuara), findsOneWidget);
+    await tocarYEsperar(tester, 'festejo-fin');
+
+    final g = guardada(almacen);
+    expect(c.motor.fechaCompletada(aguas, g.inventario), isNotNull);
+    expect(g.historiasLeidas, containsAll(aguas.festejo.map((h) => h.id)));
+    for (final m in torta.misiones) {
+      expect(g.inventario.cantidad(m.objetoId), m.necesarios);
+    }
+  });
 }

@@ -186,6 +186,11 @@ class Aventura {
     this.imagen,
     this.requiere = const [],
     this.premio,
+    this.nombreTotal,
+    this.festejoTitulo,
+    this.festejoImagen,
+    this.festejoBoton,
+    this.festejoFin,
   });
 
   /// Único: queda guardado en la partida. No se cambia nunca.
@@ -211,6 +216,18 @@ class Aventura {
   /// terminada). No se junta en sesiones: aparece en la Colección cuando la
   /// aventura se completa. Su id también tiene que ser único.
   final Objeto? premio;
+
+  /// Cómo se llama todo lo que se junta, si es una sola cosa ("Caracolas"):
+  /// la Colección muestra el total reunido. Null: no se muestra (la torta
+  /// junta cosas distintas, que no se suman).
+  final String? nombreTotal;
+
+  /// La pantalla final del festejo: título, dibujo, la palabra del final y
+  /// el botón. Null: los de la torta (`Textos.festejoTitulo`…).
+  final String? festejoTitulo;
+  final String? festejoImagen;
+  final String? festejoBoton;
+  final String? festejoFin;
 
   /// El objetivo final.
   Mision? get misionFinal {

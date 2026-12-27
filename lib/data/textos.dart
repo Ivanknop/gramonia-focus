@@ -1,7 +1,8 @@
 /// TODOS los textos visibles de la app, en un solo lugar.
 ///
 /// - Arriba, los textos de las pantallas (botones, avisos, permisos).
-/// - Abajo, la aventura "La torta de cumpleaños del Rocanón".
+/// - Abajo, las aventuras: "La torta de cumpleaños del Rocanón" y "Aguas
+///   misteriosas".
 ///
 /// Estilo (como los Cuentos de Gramonia, ver `canon/estilo/escritura.md`):
 /// frases cortas, para primaria, con voseo. Lo que tiene género va con sus
@@ -284,6 +285,8 @@ abstract final class Textos {
       'Todavía no juntaste nada. ¡Empezá una sesión de Focus!';
   static String tenes(int n) => 'Tenés $n';
   static const todaviaNo = 'Todavía no lo conseguiste';
+  static String totalReunido(String que, (int, int) n) =>
+      '$que: ${miles(n.$1)} de ${miles(n.$2)}';
   static String conseguidoEl(String fecha) =>
       'Lo conseguiste por primera vez el $fecha';
 
@@ -794,4 +797,320 @@ abstract final class TextosTorta {
     'tortas del Rocanón',
     'La torta más grande de Gramonia: 49 pisos, 127 sabores y 4.721 velas. La hicieron entre todos.',
   );
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// AVENTURA: AGUAS MISTERIOSAS
+// Inspirada en "Aguas misteriosas", de Iván Knopoff. En el presente, las
+// SirenHadas le cuentan a Magalí la historia de hace muchos años de la
+// Caperucita Morado Arándano (decidido por Iván, 2026-12-27). Las islas, en
+// orden: roja, naranja, amarilla, verde, celeste, azul y morada (decidido
+// por Iván, 2026-12-27). Todo lo que no sale del cuento es (a confirmar):
+// los textos de las historias, las misiones y las caracolas de cada isla.
+// ════════════════════════════════════════════════════════════════════════
+
+abstract final class TextosAguas {
+  static const nombre = 'Aguas misteriosas';
+  static const descripcion =
+      'Hace muchos años, la Caperucita Morado Arándano navegó hasta las siete Islas Arcoíris. '
+      'Las SirenHadas le cuentan su historia a Magalí. '
+      'Ayudá a Magalí a juntar caracolas para escucharla entera.';
+  static const cuento = 'Aguas misteriosas, de Iván Knopoff';
+  static const nombreTotal = 'Caracolas';
+
+  // Personajes.
+  static const magali = 'Magalí';
+  static const caperucita = 'Caperucita Morado Arándano';
+  static const lorito = 'El lorito';
+  static const sirenHadas = 'Las SirenHadas';
+  static const duendecitos = 'Los duendecitos';
+
+  // Objetos (singular, plural, descripción). Una caracola distinta por etapa.
+  static const caracolaSirenas = (
+    'caracola de las SirenHadas',
+    'caracolas de las SirenHadas',
+    'Las caracolas del juego de las SirenHadas. ¿Quién encuentra más?',
+  );
+  static const caracolasIslas = [
+    (
+      'caracola de la Isla Roja',
+      'caracolas de la Isla Roja',
+      'Caracolas de la primera isla. Las cuidan los duendecitos rojos.',
+    ),
+    (
+      'caracola de la Isla Naranja',
+      'caracolas de la Isla Naranja',
+      'Caracolas de la segunda isla. Las cuidan los duendecitos naranjas.',
+    ),
+    (
+      'caracola de la Isla Amarilla',
+      'caracolas de la Isla Amarilla',
+      'Caracolas de la tercera isla. Las cuidan los duendecitos amarillos.',
+    ),
+    (
+      'caracola de la Isla Verde',
+      'caracolas de la Isla Verde',
+      'Caracolas de la cuarta isla. Las cuidan los duendecitos verdes.',
+    ),
+    (
+      'caracola de la Isla Celeste',
+      'caracolas de la Isla Celeste',
+      'Caracolas de la quinta isla. Las cuidan los duendecitos celestes.',
+    ),
+    (
+      'caracola de la Isla Azul',
+      'caracolas de la Isla Azul',
+      'Caracolas de la sexta isla. Las cuidan los duendecitos azules.',
+    ),
+    (
+      'caracola de la Isla Morada',
+      'caracolas de la Isla Morada',
+      'Caracolas de la séptima isla. Las cuidan los duendecitos morados.',
+    ),
+  ];
+
+  // Misiones (título, descripción).
+  static const mSirenas = (
+    'El juego de las caracolas',
+    'Afuera de la costa, las SirenHadas invitan a la Caperucita a jugar: ¿quién encuentra más caracolas?',
+  );
+  static const mIslas = [
+    (
+      'La Isla Roja',
+      'Las SirenHadas guían el barco hasta la primera isla. Juntá sus caracolas.',
+    ),
+    (
+      'La Isla Naranja',
+      'Las SirenHadas nadan adelante del barco hasta la segunda isla. Juntá sus caracolas.',
+    ),
+    (
+      'La Isla Amarilla',
+      'Las SirenHadas conocen los caminos del arrecife. Juntá las caracolas de la tercera isla.',
+    ),
+    (
+      'La Isla Verde',
+      'Alguien golpea el barco antes de llegar a la cuarta isla. Juntá sus caracolas.',
+    ),
+    (
+      'La Isla Celeste',
+      'En la quinta isla, el cielo y el agua son del mismo color. Juntá sus caracolas.',
+    ),
+    (
+      'La Isla Azul',
+      'Los duendecitos de la sexta isla saben algo. Juntá sus caracolas.',
+    ),
+    (
+      'La Isla Morada',
+      'La última isla, del color de la caperuza de la Caperucita. Juntá sus caracolas.',
+    ),
+  ];
+
+  // ── Historias ──────────────────────────────────────────────────────────
+
+  static const hIntroTitulo = 'Una historia en el mar';
+  static const hIntro = [
+    ('narracion', 'Una tarde, Magalí fue a la Costa a mirar el mar.'),
+    (
+      'sirenhadas',
+      '¡Hola, Magalí! ¿Querés escuchar una historia? Pasó hace muchos, muchos años.',
+    ),
+    ('magali', '¡Sí! ¡Me encantan las historias!'),
+    (
+      'narracion',
+      'Cuando el Árbol Mágico medía apenas treinta o cuarenta metros, una Caperucita se subió a un barco y navegó. Navegó lejos, muy lejos.',
+    ),
+    (
+      'narracion',
+      'Era la Caperucita Morado Arándano. Tenía un parche morado, un lorito chiquitito y, en la mano izquierda, un garfio de bronce. Y listo: ¡era pirata!',
+    ),
+    (
+      'caperucita_arandano',
+      '¿Qué habrá más allá de la costa de Gramonia? ¡Quiero verlo todo!',
+    ),
+    ('lorito', '¡Todo, todo!'),
+    (
+      'sirenhadas',
+      'La historia es larga, Magalí. Para contarla entera, vamos a necesitar muchas caracolas.',
+    ),
+    (
+      'magali',
+      '¡Yo las junto! Y vos también podés ayudar: cada vez que te concentrás, yo junto un poquito más.',
+    ),
+  ];
+
+  static const hSirenasTitulo = 'El juego de las SirenHadas';
+  static const hSirenas = [
+    (
+      'narracion',
+      'Afuera de la costa, el barco se encontró con las SirenHadas, las habitantes más vistosas de esas aguas.',
+    ),
+    ('sirenhadas', '¿Jugás con nosotras a buscar la caracola?'),
+    ('caperucita_arandano', '¡Sí! ¡A la una, a las dos y a las tres!'),
+    (
+      'narracion',
+      'Buscaron arriba de las olas, abajo de las olas y entre las algas. ¡Splash, splash, splash!',
+    ),
+    ('lorito', '¡Caracola! ¡Caracola!'),
+    (
+      'sirenhadas',
+      'Allá lejos hay siete islas, cada una de un color diferente: las Islas Arcoíris. ¿Te guiamos?',
+    ),
+    ('caperucita_arandano', '¡Rumbo a las Islas Arcoíris!'),
+  ];
+
+  static const hIslasTitulos = [
+    'Los primeros habitantes',
+    'Un descubrimiento entre colores',
+    'Los secretos del arrecife',
+    'Una visita inesperada',
+    'Un cielo en el agua',
+    'Una nueva pista',
+    'El final de la expedición',
+  ];
+  static const hIslas = [
+    [
+      (
+        'narracion',
+        'La primera isla era roja, roja como una frutilla. ¡Era la Isla Roja!',
+      ),
+      ('duendecitos', '¡Hola, Caperucita! ¿Viniste en barco? ¡Qué valiente!'),
+      (
+        'caperucita_arandano',
+        '¡Qué lindos son! ¡Y son rojos, igual que su isla!',
+      ),
+      (
+        'sirenhadas',
+        'Cada isla tiene sus duendecitos, del mismo color. Ya vas a ver.',
+      ),
+    ],
+    [
+      (
+        'narracion',
+        'Las SirenHadas nadaron adelante del barco hasta la Isla Naranja.',
+      ),
+      (
+        'duendecitos',
+        '¿Jugamos a la escondida? Acá todo es naranja. ¡Nadie nos encuentra!',
+      ),
+      (
+        'narracion',
+        'La Caperucita buscó atrás de una piedra naranja, abajo de una hoja naranja… ¡y adentro de una caracola naranja!',
+      ),
+      ('lorito', '¡Encontrado! ¡Encontrado!'),
+      ('duendecitos', '¡Jajaja! ¡Sos muy buena buscando!'),
+      (
+        'sirenhadas',
+        '¡Es que jugó con nosotras a buscar caracolas! Tiene mucha práctica.',
+      ),
+    ],
+    [
+      (
+        'sirenhadas',
+        'Las siete islas forman un arrecife. Abajo del agua hay caminos que solo conocemos nosotras.',
+      ),
+      (
+        'narracion',
+        'Las SirenHadas guiaron el barco entre las rocas, despacito, despacito, hasta la Isla Amarilla.',
+      ),
+      (
+        'duendecitos',
+        '¡Qué bien que vinieron con las SirenHadas! Ellas conocen cada roca.',
+      ),
+      ('caperucita_arandano', '¡Gracias, amigas! ¡Sin ustedes no llegaba!'),
+    ],
+    [
+      (
+        'narracion',
+        'Antes de llegar a la Isla Verde, alguien golpeó el barco. ¡Toc, toc, toc!',
+      ),
+      ('caperucita_arandano', '¿Quién anda ahí?'),
+      (
+        'duendecitos',
+        '¡Somos nosotros! Vinimos nadando a saludarte. ¡No aguantábamos más!',
+      ),
+      ('lorito', '¡Visita! ¡Visita!'),
+      (
+        'narracion',
+        'Los duendecitos verdes subieron al barco y la acompañaron hasta su isla, cantando.',
+      ),
+      ('sirenhadas', '¡Y nosotras cantamos con ellos! Glu, glu, la, la, laaa.'),
+    ],
+    [
+      (
+        'narracion',
+        'La Isla Celeste era tan celeste que no se sabía dónde terminaba el cielo y dónde empezaba el agua.',
+      ),
+      ('duendecitos', 'Acá nos encanta mirar las nubes. ¿Te quedás un ratito?'),
+      (
+        'narracion',
+        'Y se quedaron panza arriba, mirando nubes. Una nube tenía forma de lorito.',
+      ),
+      ('lorito', '¡Lorito! ¡Lorito!'),
+      (
+        'sirenhadas',
+        'Descansá, Caperucita. Mañana te llevamos a la isla que sigue.',
+      ),
+    ],
+    [
+      (
+        'narracion',
+        'En la Isla Azul, los duendecitos azules miraban el mar, muy callados.',
+      ),
+      ('caperucita_arandano', '¿Qué miran?'),
+      (
+        'duendecitos',
+        'Cuando llegues a la última isla, mirá más allá. Los duendecitos morados saben un secreto.',
+      ),
+      (
+        'sirenhadas',
+        'Nosotras te acompañamos hasta la última isla. Pero más lejos, no.',
+      ),
+    ],
+    [
+      (
+        'narracion',
+        'Por fin llegaron a la séptima isla: la Isla Morada. ¡Morada como la caperuza de la Caperucita!',
+      ),
+      ('caperucita_arandano', '¡Es de mi color! ¡Igual que mi parche!'),
+      (
+        'duendecitos',
+        '¡Bienvenida! Recorriste las siete Islas Arcoíris. ¡Llegaste lejísimos!',
+      ),
+      ('sirenhadas', '¡Lo lograste! Y nosotras te acompañamos en cada isla.'),
+      (
+        'caperucita_arandano',
+        '¡Gracias, amigas! ¡Ahora sí soy una pirata de verdad!',
+      ),
+    ],
+  ];
+
+  static const hIslaNegraTitulo = 'El misterio de la Isla Negra';
+  static const hIslaNegra = [
+    (
+      'narracion',
+      'Pasando la Isla Morada, la Caperucita vio algo raro: un manchón negro, lejos, en el mar.',
+    ),
+    ('caperucita_arandano', '¿Qué es eso? ¡Vamos a ver!'),
+    (
+      'narracion',
+      'Pero las aguas se agitaron. Las olas subían y bajaban, y el barco crujía: crac, crac, crac.',
+    ),
+    ('lorito', '¡Volvamos! ¡Volvamos!'),
+    (
+      'duendecitos',
+      'Esa es la Isla Negra. Nadie puede ir hasta allá. El mar no deja.',
+    ),
+    ('caperucita_arandano', '¿Y quién vive ahí?'),
+    ('duendecitos', 'Ahí vive Mututu. Pero eso… es otra historia.'),
+    (
+      'narracion',
+      'La Caperucita siguió viajando de isla en isla con los duendecitos. Y muchas Caperucitas la imitaron: se pusieron parches del color de sus caperuzas y se hicieron navegantes. ¡Las Caperucitas-Piratas!',
+    ),
+    ('sirenhadas', 'Y así termina nuestra historia, Magalí. Bueno… por ahora.'),
+    ('magali', '¿Por ahora? ¿Qué habrá en la Isla Negra?'),
+  ];
+
+  // El final del festejo.
+  static const festejoTitulo = '¡Siete islas, siete colores!';
+  static const festejoBoton = '¡Qué viaje!';
 }

@@ -54,6 +54,34 @@ void main() {
         },
       );
 
+      test('quien habla en cada historia es de la aventura', () {
+        for (final h in a.historias) {
+          for (final l in h.lineas) {
+            if (l.quien == Linea.narracion) continue;
+            expect(
+              a.personaje(l.quien),
+              isNotNull,
+              reason: '${h.id}: ${l.quien}',
+            );
+          }
+        }
+      });
+
+      test('cada misión abre una historia', () {
+        for (final m in a.misiones) {
+          expect(
+            a.historias.where(
+              (h) => switch (h.desbloqueo) {
+                AlCompletar(:final misionId) => misionId == m.id,
+                _ => false,
+              },
+            ),
+            isNotEmpty,
+            reason: m.id,
+          );
+        }
+      });
+
       test('tiene un objetivo final', () {
         expect(a.misiones.where((m) => m.esFinal), hasLength(1));
       });

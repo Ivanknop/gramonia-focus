@@ -43,10 +43,23 @@ class ColeccionPantalla extends StatelessWidget {
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverToBoxAdapter(
-                    child: Text(
-                      a.nombre,
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.titleMedium,
+                    child: Column(
+                      children: [
+                        Text(
+                          a.nombre,
+                          textAlign: TextAlign.center,
+                          style: tema.textTheme.titleMedium,
+                        ),
+                        if (a.nombreTotal case final nombre?)
+                          Text(
+                            Textos.totalReunido(
+                              nombre,
+                              c.motor.unidades(a, inv),
+                            ),
+                            key: ValueKey('total-${a.id}'),
+                            textAlign: TextAlign.center,
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -180,11 +193,17 @@ class _Casilla extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Dibujo(
-                objeto.imagen,
-                size: 56,
-                apagado: cantidad == 0,
-                icono: Icons.cake_outlined,
+              // Si el nombre ocupa dos líneas, el dibujo se achica.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Dibujo(
+                    objeto.imagen,
+                    size: 56,
+                    apagado: cantidad == 0,
+                    icono: Icons.cake_outlined,
+                  ),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
